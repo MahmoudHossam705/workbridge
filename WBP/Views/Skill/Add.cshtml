@@ -1,0 +1,368 @@
+﻿@model WBP.Models.Skill
+
+@{
+    ViewData["Title"] = "Add Skill";
+}
+
+<div class="sk-doodles" aria-hidden="true">
+    <div class="sk-doodle d1 wb-doodle-item" data-speed="20" data-rot="-6">
+        <span class="sk-doodle-inner"><i class="bi bi-plus-square-dotted"></i></span>
+    </div>
+    <div class="sk-doodle d2 blue wb-doodle-item" data-speed="-18" data-rot="10">
+        <span class="sk-doodle-inner"><i class="bi bi-lightning-charge-fill"></i></span>
+    </div>
+    <div class="sk-doodle d3 blue wb-doodle-item" data-speed="16" data-rot="8">
+        <span class="sk-doodle-inner"><i class="bi bi-terminal-fill"></i></span>
+    </div>
+    <div class="sk-doodle d4 wb-doodle-item" data-speed="-22" data-rot="-10">
+        <span class="sk-doodle-inner"><i class="bi bi-layers-fill"></i></span>
+    </div>
+</div>
+
+<div class="sk-top-wrap">
+    @await Html.PartialAsync("_TopBar")
+</div>
+
+<div class="sk-shell">
+    <!-- Hero Banner -->
+    <div class="sk-hero">
+        <div class="sk-hero-left">
+            <div class="sk-hero-brand">
+                <span class="sk-pill">
+                    <span class="sk-pill-dot"></span>
+                    <span>NEW SKILL</span>
+                </span>
+            </div>
+            <h1>Add New Skill</h1>
+            <p>Create a new skill entry and preview how it will appear across your WorkBridge workspace.</p>
+            <div class="sk-hero-actions">
+                <a asp-action="AllSkill" class="sk-btn sk-btn-ghost wb-interactive">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Back to List</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Interactive Mouse-Reactive Chart & Plus SVG Graphic -->
+        <div class="sk-hero-art" aria-label="Interactive add skill graphic">
+            <svg id="skAddSvg" class="sk-interactive-svg wb-interactive" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle id="skAddRing" cx="92" cy="60" r="46" stroke="#FF9418" stroke-width="2.2" stroke-dasharray="7 6" opacity="0.65" />
+
+                <g id="skAddCardGroup" style="cursor:pointer;">
+                    <rect x="44" y="28" width="96" height="64" rx="14" fill="#071e3d" stroke="#0878E8" stroke-width="2.5" />
+                    <rect id="skAddBar0" x="58" y="68" width="14" height="14" rx="4" fill="#34d399" style="cursor:pointer;" />
+                    <rect id="skAddBar1" x="78" y="56" width="14" height="26" rx="4" fill="#FF9418" style="cursor:pointer;" />
+                    <rect id="skAddBar2" x="98" y="42" width="14" height="40" rx="4" fill="#0878E8" style="cursor:pointer;" />
+                </g>
+
+                <g id="skAddPlus" style="cursor:pointer;">
+                    <circle cx="136" cy="30" r="16" fill="#FF6A00" />
+                    <path d="M136 22V38M128 30H144" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <div class="sk-form-layout">
+        <!-- Form Card -->
+        <div class="sk-card">
+            <div class="sk-card-head">
+                <h3><i class="bi bi-plus-circle-fill"></i> Skill Details</h3>
+            </div>
+
+            <form asp-action="Add" method="post">
+                <div asp-validation-summary="All" class="sk-validation"></div>
+
+                <div class="sk-field">
+                    <label asp-for="NameSkill" class="sk-label">
+                        Skill Name <span class="sk-req">*</span>
+                    </label>
+                    <div class="sk-control-wrap">
+                        <i class="bi bi-lightning-charge-fill sk-control-icon"></i>
+                        <input asp-for="NameSkill" class="sk-input" placeholder="e.g. C#, SQL, Python" required />
+                    </div>
+                    <span asp-validation-for="NameSkill" class="sk-field-error"></span>
+                </div>
+
+                <div class="sk-field">
+                    <label asp-for="Category" class="sk-label">Category</label>
+                    <div class="sk-control-wrap">
+                        <i class="bi bi-tag-fill sk-control-icon"></i>
+                        <input asp-for="Category" class="sk-input" placeholder="e.g. Programming, Design, Database" />
+                    </div>
+                </div>
+
+                <div class="sk-field">
+                    <label asp-for="Proficiency_level" class="sk-label">Proficiency Level</label>
+                    <div class="sk-control-wrap">
+                        <i class="bi bi-bar-chart-fill sk-control-icon"></i>
+                        <select asp-for="Proficiency_level" class="sk-select">
+                            <option value="">-- Select Level --</option>
+                            <option value="Beginner">Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                            <option value="Advanced">Advanced</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="sk-form-footer">
+                    <button type="submit" class="sk-btn sk-btn-orange wb-interactive">
+                        <i class="bi bi-check2-circle"></i>
+                        <span>Save Skill</span>
+                    </button>
+                    <a asp-action="AllSkill" class="sk-btn sk-btn-surface wb-interactive">
+                        <i class="bi bi-x-lg"></i>
+                        <span>Cancel</span>
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Live Interactive Preview Card -->
+        <aside class="sk-card sk-preview-card">
+            <div class="sk-card-head">
+                <h3><i class="bi bi-eye-fill"></i> Live Preview</h3>
+            </div>
+
+            <div class="sk-preview-stage">
+                <div class="sk-preview-top">
+                    <div class="sk-preview-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+                    <span id="pvBadge" class="sk-badge sk-badge-empty">Not Set</span>
+                </div>
+
+                <h4 id="pvName" class="sk-preview-title">Your Skill Name</h4>
+                <div class="sk-preview-cat">
+                    <i class="bi bi-tag-fill"></i>
+                    <span id="pvCategory">General Category</span>
+                </div>
+
+                <div class="sk-meter-label">
+                    <span>Proficiency</span>
+                    <span id="pvPct">0%</span>
+                </div>
+                <div class="sk-meter-track">
+                    <div id="pvBar" class="sk-meter-fill"></div>
+                </div>
+            </div>
+
+            <div class="sk-tip">
+                <i class="bi bi-info-circle-fill"></i>
+                <span>Start typing on the left to preview the skill badge and proficiency bar in real time.</span>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<script>
+    (function () {
+        // 1. Live Preview Logic
+        var nameInput = document.getElementById('NameSkill');
+        var catInput = document.getElementById('Category');
+        var levelSelect = document.getElementById('Proficiency_level');
+
+        var pvName = document.getElementById('pvName');
+        var pvCat = document.getElementById('pvCategory');
+        var pvBadge = document.getElementById('pvBadge');
+        var pvPct = document.getElementById('pvPct');
+        var pvBar = document.getElementById('pvBar');
+
+        var map = {
+            Beginner: { cls: 'sk-badge-beginner', pct: '33%', color: '#10b981', text: 'Beginner', barIdx: 0 },
+            Intermediate: { cls: 'sk-badge-intermediate', pct: '66%', color: '#ff9418', text: 'Intermediate', barIdx: 1 },
+            Advanced: { cls: 'sk-badge-advanced', pct: '100%', color: '#e5484d', text: 'Advanced', barIdx: 2 }
+        };
+
+        // 2. Interactive SVG State
+        var svg = document.getElementById('skAddSvg');
+        var ring = document.getElementById('skAddRing');
+        var cardGroup = document.getElementById('skAddCardGroup');
+        var plusBtn = document.getElementById('skAddPlus');
+        var baseLine = 82;
+
+        var bars = [
+            { el: document.getElementById('skAddBar0'), base: 14, min: 10, max: 38, h: 14, th: 14, kick: 0, waveX: -0.75, glow: 'rgba(52, 211, 153, 0.85)' },
+            { el: document.getElementById('skAddBar1'), base: 26, min: 14, max: 44, h: 26, th: 26, kick: 0, waveX: 0, glow: 'rgba(255, 148, 24, 0.85)' },
+            { el: document.getElementById('skAddBar2'), base: 40, min: 18, max: 48, h: 40, th: 40, kick: 0, waveX: 0.75, glow: 'rgba(8, 120, 232, 0.85)' }
+        ];
+
+        var currentAngle = 0, targetAngle = 0, spinBoost = 0;
+        var tiltX = 0, tiltY = 0, targetTiltX = 0, targetTiltY = 0;
+        var cardX = 0, cardY = 0, tCardX = 0, tCardY = 0, cardScaleBoost = 0;
+        var plusX = 0, plusY = 0, tPlusX = 0, tPlusY = 0;
+        var plusRot = 0, plusRotTarget = 0, plusScaleBoost = 0;
+        var isHovering = false;
+
+        function pulseBar(idx, strength) {
+            var b = bars[idx];
+            if (!b || !b.el) return;
+            b.kick = strength || 14;
+            b.el.style.filter = 'drop-shadow(0 0 10px ' + b.glow + ')';
+            setTimeout(function () { b.el.style.filter = ''; }, 280);
+        }
+
+        function updatePreview(animateBadge) {
+            if (!pvName || !pvCat || !pvBadge || !pvPct || !pvBar) return;
+
+            pvName.textContent = (nameInput && nameInput.value ? nameInput.value.trim() : '') || 'Your Skill Name';
+            pvCat.textContent = (catInput && catInput.value ? catInput.value.trim() : '') || 'General Category';
+
+            var cfg = levelSelect ? map[levelSelect.value] : null;
+            if (cfg) {
+                pvBadge.className = 'sk-badge ' + cfg.cls;
+                pvBadge.textContent = cfg.text;
+                pvPct.textContent = cfg.pct;
+                pvBar.style.width = cfg.pct;
+                pvBar.style.backgroundColor = cfg.color;
+                if (animateBadge) {
+                    pulseBar(cfg.barIdx, 16);
+                    spinBoost += 140;
+                }
+            } else {
+                pvBadge.className = 'sk-badge sk-badge-empty';
+                pvBadge.textContent = 'Not Set';
+                pvPct.textContent = '0%';
+                pvBar.style.width = '8%';
+                pvBar.style.backgroundColor = '#64748b';
+            }
+
+            if (animateBadge) {
+                pvBadge.classList.remove('sk-badge-pop');
+                void pvBadge.offsetWidth;
+                pvBadge.classList.add('sk-badge-pop');
+            }
+        }
+
+        if (nameInput) nameInput.addEventListener('input', function () { updatePreview(false); });
+        if (catInput) catInput.addEventListener('input', function () { updatePreview(false); });
+        if (levelSelect) levelSelect.addEventListener('change', function () { updatePreview(true); });
+        updatePreview(false);
+
+        if (!svg || !ring || !cardGroup || !plusBtn) return;
+
+        svg.addEventListener('mouseenter', function () {
+            isHovering = true;
+            svg.classList.add('is-hovered');
+        });
+
+        svg.addEventListener('mouseleave', function () {
+            isHovering = false;
+            svg.classList.remove('is-hovered');
+        });
+
+        cardGroup.addEventListener('click', function () {
+            spinBoost += 180;
+            cardScaleBoost = 0.06;
+            bars.forEach(function (_, i) {
+                setTimeout(function () { pulseBar(i, 12); }, i * 70);
+            });
+        });
+
+        bars.forEach(function (b, idx) {
+            if (!b.el) return;
+            b.el.addEventListener('click', function (e) {
+                e.stopPropagation();
+                pulseBar(idx, 15);
+                spinBoost += 120;
+            });
+        });
+
+        plusBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            plusRotTarget += 90;
+            plusScaleBoost = 0.28;
+            spinBoost += 260;
+            plusBtn.style.filter = 'drop-shadow(0 0 14px rgba(255, 106, 0, 0.95))';
+            setTimeout(function () { plusBtn.style.filter = ''; }, 320);
+        });
+
+        plusBtn.addEventListener('mouseenter', function () {
+            plusBtn.style.filter = 'drop-shadow(0 0 10px rgba(255, 148, 24, 0.85))';
+        });
+
+        plusBtn.addEventListener('mouseleave', function () {
+            plusBtn.style.filter = '';
+        });
+
+        window.addEventListener('mousemove', function (e) {
+            var rect = svg.getBoundingClientRect();
+            var centerX = rect.left + rect.width * (92 / 180);
+            var centerY = rect.top + rect.height * (60 / 120);
+
+            var dx = e.clientX - centerX;
+            var dy = e.clientY - centerY;
+            var dist = Math.hypot(dx, dy);
+            var rad = Math.atan2(dy, dx);
+
+            targetAngle = rad * (180 / Math.PI);
+
+            var cardMag = Math.min(4.2, dist / 65);
+            tCardX = Math.cos(rad) * cardMag;
+            tCardY = Math.sin(rad) * cardMag;
+
+            var plusMag = Math.min(8.5, dist / 40);
+            tPlusX = Math.cos(rad) * plusMag;
+            tPlusY = Math.sin(rad) * plusMag;
+
+            var normX = (e.clientX / window.innerWidth) * 2 - 1;
+            var normY = (e.clientY / window.innerHeight) * 2 - 1;
+
+            targetTiltY = normX * 17;
+            targetTiltX = -normY * 15;
+
+            bars.forEach(function (b, idx) {
+                var wave = Math.max(0, 1 - Math.abs(normX - b.waveX) * 1.15);
+                var amp = idx === 0 ? 18 : (idx === 1 ? 15 : 8);
+                var lift = -normY * (idx === 0 ? 4 : (idx === 1 ? 6 : 9));
+                var raw = b.base + wave * amp + lift;
+                b.th = Math.max(b.min, Math.min(b.max, raw));
+            });
+        });
+
+        function animateSvg() {
+            var delta = (targetAngle + spinBoost) - currentAngle;
+            while (delta > 180) delta -= 360;
+            while (delta < -180) delta += 360;
+            currentAngle += delta * 0.14;
+            spinBoost *= 0.92;
+            ring.setAttribute('transform', 'rotate(' + currentAngle.toFixed(2) + ' 92 60)');
+
+            cardX += (tCardX - cardX) * 0.16;
+            cardY += (tCardY - cardY) * 0.16;
+            cardScaleBoost *= 0.85;
+            var cardScale = (isHovering ? 1.03 : 1) + cardScaleBoost;
+            cardGroup.setAttribute(
+                'transform',
+                'translate(' + (92 + cardX).toFixed(2) + ' ' + (60 + cardY).toFixed(2) + ') scale(' + cardScale.toFixed(3) + ') translate(-92 -60)'
+            );
+
+            bars.forEach(function (b) {
+                if (!b.el) return;
+                var target = Math.max(b.min, Math.min(50, b.th + b.kick));
+                b.h += (target - b.h) * 0.18;
+                b.kick *= 0.84;
+                var yPos = baseLine - b.h;
+                b.el.setAttribute('y', yPos.toFixed(2));
+                b.el.setAttribute('height', b.h.toFixed(2));
+            });
+
+            plusX += (tPlusX - plusX) * 0.2;
+            plusY += (tPlusY - plusY) * 0.2;
+            plusRot += (plusRotTarget - plusRot) * 0.18;
+            plusScaleBoost *= 0.84;
+            var plusScale = (isHovering ? 1.08 : 1) + plusScaleBoost;
+            plusBtn.setAttribute(
+                'transform',
+                'translate(' + (136 + plusX).toFixed(2) + ' ' + (30 + plusY).toFixed(2) + ') rotate(' + plusRot.toFixed(2) + ') scale(' + plusScale.toFixed(3) + ') translate(-136 -30)'
+            );
+
+            tiltX += (targetTiltX - tiltX) * 0.14;
+            tiltY += (targetTiltY - tiltY) * 0.14;
+            var svgScale = isHovering ? 1.07 : 1;
+            svg.style.transform =
+                'perspective(600px) rotateX(' + tiltX.toFixed(2) + 'deg) rotateY(' + tiltY.toFixed(2) + 'deg) scale(' + svgScale + ')';
+
+            requestAnimationFrame(animateSvg);
+        }
+        animateSvg();
+    })();
+</script>

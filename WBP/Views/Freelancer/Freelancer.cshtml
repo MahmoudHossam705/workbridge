@@ -1,0 +1,4031 @@
+﻿@model WBP.Models.Freelancer
+
+@{
+    ViewData["Title"] = "Freelancer";
+
+    var role = ViewBag.Role as string ?? "Freelancer";
+    var isBothRole = string.Equals(role, "Both", StringComparison.OrdinalIgnoreCase);
+    var currentClient = ViewBag.CurrentClient as WBP.Models.Client;
+    var clientJobs = ViewBag.ClientJobs as List<WBP.Models.Job> ?? new List<WBP.Models.Job>();
+    int unreadCount = ViewBag.UnreadCount is int u ? u : 0;
+
+    var openClientEditOnLoad = currentClient != null &&
+        string.Equals(Context.Request.Query["entity"].ToString(), "ClientProfile", StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(Context.Request.Query["mode"].ToString(), "edit", StringComparison.OrdinalIgnoreCase);
+
+    var cFirstInit = !string.IsNullOrWhiteSpace(currentClient?.C_FirstName) ? currentClient.C_FirstName.Trim()[0].ToString().ToUpper() : "";
+    var cLastInit = !string.IsNullOrWhiteSpace(currentClient?.C_LastName) ? currentClient.C_LastName.Trim()[0].ToString().ToUpper() : "";
+    var clientInitials = string.IsNullOrEmpty(cFirstInit + cLastInit) ? "CL" : (cFirstInit + cLastInit);
+
+    var allEntities = new[]
+    {
+        new { Key = "Skill",         Icon = "bi-lightning-charge-fill",  Ctrl = "Skill",        All = "AllSkill",        For = "Freelancer" },
+        new { Key = "Job",           Icon = "bi-briefcase-fill",         Ctrl = "Job",          All = "AllJob",          For = "Freelancer" },
+        new { Key = "Profile",       Icon = "bi-person-badge-fill",      Ctrl = "Freelancer",   All = "AllFreelancer",   For = "Freelancer" },
+        new { Key = "Proposal",      Icon = "bi-send-fill",              Ctrl = "Proposal",     All = "AllProposal",     For = "Freelancer" },
+        new { Key = "PostJob",       Icon = "bi-megaphone-fill",         Ctrl = "Job",          All = "AllJob",          For = "Client" },
+        new { Key = "ClientProfile", Icon = "bi-building-fill",          Ctrl = "Client",       All = "AllClient",       For = "Client" },
+        new { Key = "Project",       Icon = "bi-kanban-fill",            Ctrl = "Project",      All = "AllProject",      For = "Both" },
+        new { Key = "Message",       Icon = "bi-chat-dots-fill",         Ctrl = "Message",      All = "AllMessage",      For = "Both" },
+        new { Key = "Payment",       Icon = "bi-credit-card-fill",       Ctrl = "Payment",      All = "AllPayment",      For = "Both" },
+        new { Key = "Notification",  Icon = "bi-bell-fill",              Ctrl = "Notification", All = "AllNotification", For = "Both" },
+        new { Key = "Contract",      Icon = "bi-file-earmark-text-fill", Ctrl = "Contract",     All = "AllContract",     For = "Both" }
+    };
+
+    var directKeys = new[] { "Message", "Payment", "Notification" };
+    var clientOnlyKeys = new[] { "PostJob", "ClientProfile" };
+    var freelancerOnlyKeys = new[] { "Skill", "Job", "Profile", "Proposal" };
+
+    var entities = allEntities.Where(e => e.For == "Both" || e.For == role || isBothRole).ToArray();
+
+    var openEditOnLoad = Model != null &&
+        !openClientEditOnLoad &&
+        (string.Equals(Context.Request.Query["mode"].ToString(), "edit", StringComparison.OrdinalIgnoreCase)
+         || !ViewData.ModelState.IsValid);
+
+    var rawEntity = Context.Request.Query["entity"].ToString();
+    var rawViewMode = Context.Request.Query["viewMode"].ToString();
+    var hasExplicitModeOrEntity = !string.IsNullOrWhiteSpace(rawEntity) || !string.IsNullOrWhiteSpace(rawViewMode);
+
+    var activeBothMode = string.Equals(role, "Client", StringComparison.OrdinalIgnoreCase) ? "Client" : "Freelancer";
+    if (isBothRole)
+    {
+        if (openClientEditOnLoad || clientOnlyKeys.Any(k => string.Equals(k, rawEntity, StringComparison.OrdinalIgnoreCase)))
+        {
+            activeBothMode = "Client";
+        }
+        else if (openEditOnLoad || freelancerOnlyKeys.Any(k => string.Equals(k, rawEntity, StringComparison.OrdinalIgnoreCase)))
+        {
+            activeBothMode = "Freelancer";
+        }
+        else if (string.Equals(rawViewMode, "Client", StringComparison.OrdinalIgnoreCase))
+        {
+            activeBothMode = "Client";
+        }
+        else if (string.Equals(rawViewMode, "Freelancer", StringComparison.OrdinalIgnoreCase))
+        {
+            activeBothMode = "Freelancer";
+        }
+        else
+        {
+            activeBothMode = "Freelancer";
+        }
+    }
+
+    var visibleOnInit = isBothRole
+        ? entities.Where(e => e.For == "Both" || e.For == activeBothMode).ToArray()
+        : entities;
+
+    var selected = rawEntity;
+    var directRedirectUrl = "";
+
+    var matchedDirect = entities.FirstOrDefault(x =>
+        directKeys.Any(d => string.Equals(d, x.Key, StringComparison.OrdinalIgnoreCase)) &&
+        string.Equals(x.Key, selected, StringComparison.OrdinalIgnoreCase));
+
+    if (openClientEditOnLoad && entities.Any(x => x.Key == "ClientProfile"))
+    {
+        selected = "ClientProfile";
+    }
+    else if (openEditOnLoad && entities.Any(x => x.Key == "Profile"))
+    {
+        selected = "Profile";
+    }
+    else if (matchedDirect != null)
+    {
+        directRedirectUrl = Url.Action(matchedDirect.All, matchedDirect.Ctrl) ?? "";
+        selected = visibleOnInit.FirstOrDefault(x => !directKeys.Contains(x.Key))?.Key ?? matchedDirect.Key;
+    }
+    else if (visibleOnInit.Any() && !visibleOnInit.Any(x => string.Equals(x.Key, selected, StringComparison.OrdinalIgnoreCase)))
+    {
+        if (isBothRole)
+        {
+            if (activeBothMode == "Client")
+            {
+                selected = visibleOnInit.Any(x => x.Key == "PostJob")
+                    ? "PostJob"
+                    : (visibleOnInit.FirstOrDefault(x => !directKeys.Contains(x.Key))?.Key ?? visibleOnInit[0].Key);
+            }
+            else
+            {
+                selected = (Model != null && visibleOnInit.Any(x => x.Key == "Profile"))
+                    ? "Profile"
+                    : (visibleOnInit.Any(x => x.Key == "Job")
+                        ? "Job"
+                        : (visibleOnInit.FirstOrDefault(x => !directKeys.Contains(x.Key))?.Key ?? visibleOnInit[0].Key));
+            }
+        }
+        else
+        {
+            selected = visibleOnInit.FirstOrDefault(x => !directKeys.Contains(x.Key))?.Key ?? visibleOnInit[0].Key;
+        }
+    }
+    else if (visibleOnInit.Any())
+    {
+        selected = visibleOnInit.First(x => string.Equals(x.Key, selected, StringComparison.OrdinalIgnoreCase)).Key;
+    }
+
+    var entityDisplay = (selected != "Profile" && selected != "Job" && selected != "Proposal" && selected != "Project" && selected != "PostJob" && selected != "ClientProfile") ? "block" : "none";
+    var jobDisplay = (selected == "Job") ? "block" : "none";
+    var proposalDisplay = (selected == "Proposal") ? "block" : "none";
+    var projectDisplay = (selected == "Project") ? "block" : "none";
+    var postJobDisplay = (selected == "PostJob") ? "block" : "none";
+    var clientProfileDisplay = (selected == "ClientProfile" && !openClientEditOnLoad) ? "block" : "none";
+    var clientEditDisplay = (selected == "ClientProfile" && openClientEditOnLoad) ? "block" : "none";
+    var profileDisplay = (selected == "Profile" && !openEditOnLoad) ? "block" : "none";
+    var editDisplay = (selected == "Profile" && openEditOnLoad) ? "block" : "none";
+    var openEditJs = openEditOnLoad ? "true" : "false";
+    var openClientEditJs = openClientEditOnLoad ? "true" : "false";
+
+    var brandTitle = activeBothMode == "Client" ? "Client" : "Freelancer";
+    var brandIcon = activeBothMode == "Client" ? "bi-building" : "bi-laptop";
+    var doodle2Icon = activeBothMode == "Client" ? "bi-megaphone-fill" : "bi-lightning-charge-fill";
+    var doodle4Icon = activeBothMode == "Client" ? "bi-building-fill" : "bi-person-badge-fill";
+
+    var firstInit = !string.IsNullOrWhiteSpace(Model?.FR_FirstName) ? Model.FR_FirstName.Trim()[0].ToString().ToUpper() : "";
+    var lastInit = !string.IsNullOrWhiteSpace(Model?.FR_LastName) ? Model.FR_LastName.Trim()[0].ToString().ToUpper() : "";
+    var initials = string.IsNullOrEmpty(firstInit + lastInit) ? "WB" : (firstInit + lastInit);
+
+    var ghUrl = Model?.GitHubURL ?? "";
+    var ghHref = !string.IsNullOrWhiteSpace(ghUrl) && (ghUrl.StartsWith("http://") || ghUrl.StartsWith("https://"))
+        ? ghUrl
+        : (!string.IsNullOrWhiteSpace(ghUrl) ? "https://" + ghUrl : "");
+}
+
+@if (!string.IsNullOrEmpty(directRedirectUrl))
+{
+    <script>window.location.replace(@Json.Serialize(directRedirectUrl));</script>
+}
+
+<style>
+    :root {
+        --wb-hdr-bg: #0B2D59;
+        --wb-hdr-deep: #071e3d;
+        --wb-hdr-border: rgba(8, 120, 232, 0.52);
+    }
+
+    .dash-top-wrap {
+        max-width: 1180px;
+        margin: 20px auto 0;
+        position: relative;
+        z-index: 3;
+    }
+
+    .fl-doodles {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 0;
+    }
+
+    .fl-doodle {
+        position: absolute;
+        color: #FF9418;
+        opacity: 0.13;
+        will-change: translate, transform;
+    }
+
+        .fl-doodle.blue {
+            color: #0878E8;
+            opacity: 0.17;
+        }
+
+    .fl-doodle-inner {
+        display: inline-flex;
+        font-size: 2.3rem;
+        animation: flFloat 6.2s ease-in-out infinite;
+    }
+
+    .fl-doodle.d1 {
+        top: 14%;
+        left: 3%;
+    }
+
+    .fl-doodle.d2 {
+        top: 24%;
+        right: 4%;
+    }
+
+        .fl-doodle.d2 .fl-doodle-inner {
+            animation-delay: -1.6s;
+        }
+
+    .fl-doodle.d3 {
+        bottom: 18%;
+        left: 5%;
+    }
+
+        .fl-doodle.d3 .fl-doodle-inner {
+            animation-delay: -3.1s;
+        }
+
+    .fl-doodle.d4 {
+        bottom: 12%;
+        right: 5%;
+    }
+
+        .fl-doodle.d4 .fl-doodle-inner {
+            animation-delay: -4.2s;
+        }
+
+    .fl-shell {
+        display: flex;
+        min-height: 70vh;
+        border-radius: 20px;
+        overflow: clip;
+        border: 2px solid var(--wb-hdr-border);
+        background: var(--wb-hdr-deep);
+        box-shadow: 0 18px 42px rgba(4, 16, 36, 0.48);
+        margin: 20px auto 48px;
+        max-width: 1180px;
+        position: relative;
+        z-index: 2;
+        animation: flFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .fl-side {
+        width: 244px;
+        flex-shrink: 0;
+        background: var(--wb-hdr-bg);
+        color: #d6e2f0;
+        padding: 22px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        border-right: 1px solid rgba(8, 120, 232, 0.35);
+    }
+
+    .fl-brand {
+        color: #fff;
+        font-weight: 800;
+        font-size: 18px;
+        padding: 6px 10px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
+        margin-bottom: 6px;
+    }
+
+        .fl-brand i {
+            color: #ff6a00;
+            transition: color 0.2s ease;
+        }
+
+    .wb-role-chip {
+        margin-left: auto;
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        padding: 2px 8px;
+        border-radius: 99px;
+        background: rgba(8, 120, 232, 0.24);
+        border: 1px solid rgba(8, 120, 232, 0.55);
+        color: #8ccaff;
+    }
+
+    /* Segmented Both Switch (Sidebar) */
+    .wb-role-switch {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        background: var(--wb-hdr-deep);
+        border: 1.5px solid rgba(8, 120, 232, 0.45);
+        border-radius: 12px;
+        padding: 3px;
+        margin: 2px 2px 10px;
+        flex-shrink: 0;
+    }
+
+    .wb-role-thumb {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: calc(50% - 3px);
+        height: calc(100% - 6px);
+        border-radius: 9px;
+        background: linear-gradient(135deg, #ff6a00, #ff9418);
+        box-shadow: 0 4px 14px rgba(255, 106, 0, 0.42);
+        transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s ease, box-shadow 0.25s ease;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .wb-role-switch.is-client .wb-role-thumb {
+        transform: translateX(100%);
+        background: linear-gradient(135deg, #059669, #34d399);
+        box-shadow: 0 4px 14px rgba(16, 185, 129, 0.42);
+    }
+
+    .wb-role-opt {
+        position: relative;
+        z-index: 1;
+        border: 0;
+        background: transparent;
+        color: #9fb0c7;
+        font-size: 11.5px;
+        font-weight: 800;
+        padding: 7px 6px;
+        border-radius: 9px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        white-space: nowrap;
+        transition: color 0.2s ease;
+    }
+
+        .wb-role-opt:hover,
+        .wb-role-opt.active {
+            color: #fff;
+        }
+
+    .wb-mode-hidden {
+        display: none !important;
+    }
+
+    /* Quick Switch Toolbar (Top of Main Panel) */
+    .wb-dash-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 10px 16px;
+        margin-bottom: 16px;
+        border-radius: 14px;
+        background: rgba(11, 45, 89, 0.9);
+        border: 1.5px solid rgba(8, 120, 232, 0.42);
+        box-shadow: 0 8px 20px rgba(4, 16, 36, 0.28);
+    }
+
+    .wb-dash-state {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 0.84rem;
+        font-weight: 800;
+        color: #eef4fc;
+        letter-spacing: 0.02em;
+    }
+
+    .wb-dash-state-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #ff6a00;
+        box-shadow: 0 0 10px rgba(255, 106, 0, 0.78);
+        animation: flPulse 1.8s ease-in-out infinite;
+    }
+
+    .wb-dash-toolbar.is-client .wb-dash-state-dot {
+        background: #34d399;
+        box-shadow: 0 0 10px rgba(52, 211, 153, 0.78);
+    }
+
+    .wb-quick-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 99px;
+        border: 1.5px solid #34d399;
+        background: rgba(16, 185, 129, 0.16);
+        color: #6ee7b7;
+        font-size: 0.8rem;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+        .wb-quick-switch i {
+            display: inline-block;
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .wb-quick-switch:hover {
+            transform: translateY(-2px);
+            background: #10b981;
+            color: #fff;
+            box-shadow: 0 8px 18px rgba(16, 185, 129, 0.35);
+        }
+
+        .wb-quick-switch.is-client {
+            border-color: #ff9418;
+            background: rgba(255, 106, 0, 0.16);
+            color: #ffb27a;
+        }
+
+            .wb-quick-switch.is-client:hover {
+                background: #ff6a00;
+                color: #fff;
+                box-shadow: 0 8px 18px rgba(255, 106, 0, 0.35);
+            }
+
+        .wb-quick-switch.is-flipped i {
+            transform: rotate(180deg);
+        }
+
+    .fl-label {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        opacity: 0.55;
+        padding: 4px 10px 6px;
+    }
+
+    .fl-side-btn {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 11px 13px;
+        border: 1.5px solid transparent;
+        border-radius: 12px;
+        cursor: pointer;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        text-decoration: none;
+        font-size: 15px;
+        font-weight: 600;
+        transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+        .fl-side-btn i {
+            font-size: 17px;
+            width: 20px;
+            text-align: center;
+        }
+
+        .fl-side-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 148, 24, 0.35);
+            transform: translateX(4px);
+            color: #fff;
+        }
+
+        .fl-side-btn.active {
+            background: #ff6a00;
+            border-color: #ff9418;
+            color: #fff;
+            font-weight: 700;
+            box-shadow: 0 8px 18px rgba(255, 106, 0, 0.3);
+        }
+
+    .fl-main {
+        flex: 1;
+        min-width: 0;
+        padding: 26px;
+        color: #eef4fc;
+        background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 28px 28px;
+    }
+
+    .fl-panel {
+        animation: flFadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+        .fl-panel.wb-switch-anim {
+            animation: wbModeSwap 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+    .fl-hero {
+        position: relative;
+        overflow: hidden;
+        background: var(--wb-hdr-bg);
+        color: #fff;
+        border-radius: 18px;
+        padding: 24px 26px;
+        margin-bottom: 20px;
+        border: 2px solid var(--wb-hdr-border);
+        box-shadow: 0 12px 28px rgba(4, 16, 36, 0.42);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 24px;
+        flex-wrap: nowrap;
+    }
+
+        .fl-hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 24px 24px;
+            pointer-events: none;
+        }
+
+        .fl-hero::after {
+            content: "";
+            position: absolute;
+            width: 220px;
+            height: 220px;
+            right: -60px;
+            top: -90px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 106, 0, 0.25) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+    .fl-hero-left {
+        position: relative;
+        z-index: 1;
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: 590px;
+    }
+
+    .fl-hero-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    .fl-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        padding: 5px 12px;
+        border-radius: 99px;
+        background: rgba(255, 106, 0, 0.18);
+        border: 1px solid rgba(255, 148, 24, 0.45);
+        color: #ffb27a;
+    }
+
+    .fl-pill-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ff6a00;
+        animation: flPulse 1.8s ease-in-out infinite;
+    }
+
+    .fl-hero h1 {
+        margin: 11px 0 5px;
+        font-size: 28px;
+        font-weight: 800;
+        color: #ffffff;
+    }
+
+    .fl-hero p {
+        margin: 0;
+        color: #bfd0e6;
+        font-size: 0.92rem;
+    }
+
+    .fl-hero-art {
+        position: relative;
+        z-index: 1;
+        width: 192px;
+        height: 128px;
+        flex: 0 0 192px;
+        margin-left: auto;
+        margin-right: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 700px;
+    }
+
+    .fl-interactive-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        cursor: pointer;
+        will-change: transform;
+        transition: filter 0.25s ease;
+        filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.35));
+    }
+
+        .fl-interactive-svg.is-hovered {
+            filter: drop-shadow(0 0 18px rgba(255, 148, 24, 0.48));
+        }
+
+    .fl-msg-dot {
+        animation: flDotBounce 1.4s ease-in-out infinite;
+    }
+
+        .fl-msg-dot.d2 {
+            animation-delay: 0.2s;
+        }
+
+        .fl-msg-dot.d3 {
+            animation-delay: 0.4s;
+        }
+
+    .fl-notif-pulse {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: flPulse 1.6s ease-in-out infinite;
+    }
+
+    .fl-post-wave {
+        animation: flWavePulse 1.8s ease-in-out infinite;
+    }
+
+        .fl-post-wave.d2 {
+            animation-delay: 0.35s;
+        }
+
+    .fl-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+        gap: 14px;
+    }
+
+        .fl-actions.fl-one {
+            grid-template-columns: minmax(0, 420px);
+        }
+
+    .fl-act {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 7px;
+        padding: 20px 18px;
+        border-radius: 16px;
+        text-decoration: none;
+        color: #eef4fc;
+        background: var(--wb-hdr-bg);
+        border: 2px solid var(--wb-hdr-border);
+        box-shadow: 0 10px 22px rgba(4, 16, 36, 0.34);
+        transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+        .fl-act i {
+            font-size: 24px;
+            color: #ff9418;
+        }
+
+        .fl-act strong {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .fl-act small {
+            color: #bfd0e6;
+            font-size: 0.84rem;
+        }
+
+        .fl-act:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.35);
+            border-color: #ff6a00;
+            color: #fff;
+        }
+
+        .fl-act.danger i {
+            color: #ff6b70;
+        }
+
+        .fl-act.danger:hover {
+            border-color: #e5484d;
+        }
+
+    .fl-select-card {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 24px;
+        border-radius: 18px;
+        text-decoration: none;
+        color: #eef4fc;
+        background: var(--wb-hdr-bg);
+        border: 2px solid var(--wb-hdr-border);
+        box-shadow: 0 12px 26px rgba(4, 16, 36, 0.38);
+        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .fl-select-card:hover {
+            transform: translateY(-5px) scale(1.01);
+            border-color: #ff6a00;
+            box-shadow: 0 18px 34px rgba(0, 0, 0, 0.42);
+            color: #fff;
+        }
+
+    .fl-select-icon {
+        width: 58px;
+        height: 58px;
+        border-radius: 15px;
+        background: rgba(255, 106, 0, 0.18);
+        border: 2px solid rgba(255, 148, 24, 0.5);
+        color: #ff9418;
+        display: grid;
+        place-items: center;
+        font-size: 1.6rem;
+        flex-shrink: 0;
+    }
+
+    .fl-select-arrow {
+        margin-left: auto;
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: #ff6a00;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .pf-head-strip {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 8px;
+        flex-wrap: wrap;
+    }
+
+    .pf-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #ff6a00, #ff9418);
+        color: #fff;
+        font-weight: 800;
+        font-size: 1.35rem;
+        display: grid;
+        place-items: center;
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        box-shadow: 0 8px 18px rgba(255, 106, 0, 0.35);
+        flex-shrink: 0;
+    }
+
+    .pf-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    .pf-attr-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 13px;
+        padding: 15px 17px;
+        border-radius: 15px;
+        background: var(--wb-hdr-bg);
+        border: 1.5px solid var(--wb-hdr-border);
+        box-shadow: 0 8px 20px rgba(4, 16, 36, 0.32);
+        transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+        .pf-attr-card:hover {
+            transform: translateY(-3px);
+            border-color: #ff6a00;
+        }
+
+        .pf-attr-card.full {
+            grid-column: 1 / -1;
+        }
+
+    .pf-attr-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: rgba(255, 106, 0, 0.16);
+        color: #ff9418;
+        display: grid;
+        place-items: center;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+    }
+
+    .pf-attr-card small {
+        display: block;
+        font-size: 0.72rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #9fb0c7;
+        font-weight: 700;
+        margin-bottom: 3px;
+    }
+
+    .pf-attr-card span,
+    .pf-attr-card a {
+        font-size: 0.94rem;
+        font-weight: 700;
+        color: #eef4fc;
+        word-break: break-word;
+        line-height: 1.45;
+    }
+
+    .pf-attr-card a {
+        color: #54a8ff;
+        text-decoration: none;
+    }
+
+        .pf-attr-card a:hover {
+            color: #ff9418;
+            text-decoration: underline;
+        }
+
+    .fl-btn-orange,
+    .pfe-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: 12px;
+        border: 2px solid transparent;
+        font-weight: 700;
+        font-size: 0.88rem;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .fl-btn-orange,
+    .pfe-btn-orange {
+        background: #ff6a00;
+        border-color: #ff9418;
+        color: #fff;
+    }
+
+        .fl-btn-orange:hover,
+        .pfe-btn-orange:hover {
+            transform: translateY(-2px);
+            background: #ff821f;
+            color: #fff;
+            box-shadow: 0 10px 22px rgba(255, 106, 0, 0.35);
+        }
+
+    .pfe-btn-ghost {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.24);
+        color: #fff;
+    }
+
+        .pfe-btn-ghost:hover {
+            transform: translateY(-2px);
+            border-color: #ff6a00;
+            color: #fff;
+        }
+
+    .pfe-btn-blue {
+        background: rgba(8, 120, 232, 0.22);
+        border-color: rgba(8, 120, 232, 0.65);
+        color: #8ccaff;
+    }
+
+        .pfe-btn-blue:hover {
+            transform: translateY(-2px);
+            background: rgba(8, 120, 232, 0.38);
+            color: #fff;
+        }
+
+    .pfe-btn-danger-sm {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        background: rgba(229, 72, 77, 0.16);
+        border: 1px solid rgba(229, 72, 77, 0.45);
+        color: #ff7b80;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+        .pfe-btn-danger-sm:hover {
+            background: #e5484d;
+            color: #fff;
+        }
+
+    .pfe-layout {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 18px;
+        align-items: start;
+    }
+
+    .pfe-card {
+        background: var(--wb-hdr-bg);
+        border: 2px solid var(--wb-hdr-border);
+        border-radius: 18px;
+        padding: 20px;
+        color: #eef4fc;
+        box-shadow: 0 14px 32px rgba(4, 16, 36, 0.42);
+    }
+
+    .pfe-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+        padding-bottom: 11px;
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.16);
+        flex-wrap: wrap;
+    }
+
+        .pfe-card-head h3 {
+            margin: 0;
+            font-size: 1.04rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #fff;
+        }
+
+            .pfe-card-head h3 i {
+                color: #ff6a00;
+            }
+
+    .pfe-id-chip {
+        font-family: 'Space Mono', monospace;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: rgba(8, 120, 232, 0.22);
+        color: #6cb8ff;
+    }
+
+    .pfe-row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .pfe-row-3 {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 12px;
+    }
+
+    .pfe-field {
+        margin-bottom: 12px;
+    }
+
+    .pfe-label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+        color: #d6e2f0;
+    }
+
+    .pfe-req {
+        color: #ff6a00;
+    }
+
+    .pfe-wrap {
+        position: relative;
+    }
+
+    .pfe-icon {
+        position: absolute;
+        left: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #ff9418;
+        pointer-events: none;
+    }
+
+        .pfe-icon.top {
+            top: 15px;
+            transform: none;
+        }
+
+    .pfe-input,
+    .pfe-textarea,
+    .pfe-select {
+        width: 100%;
+        padding: 9px 12px 9px 39px;
+        border-radius: 11px;
+        border: 1.8px solid rgba(8, 120, 232, 0.42);
+        background: var(--wb-hdr-deep);
+        color: #eef4fc;
+        font-size: 0.88rem;
+        font-weight: 600;
+        outline: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .pfe-input.no-icon,
+        .pfe-textarea.no-icon,
+        .pfe-select.no-icon {
+            padding-left: 12px;
+        }
+
+    .pfe-textarea {
+        resize: vertical;
+        min-height: 76px;
+        line-height: 1.48;
+    }
+
+        .pfe-input:focus,
+        .pfe-textarea:focus,
+        .pfe-select:focus {
+            border-color: #ff6a00;
+            box-shadow: 0 0 0 4px rgba(255, 106, 0, 0.2);
+        }
+
+    .pfe-validation {
+        background: rgba(229, 72, 77, 0.14);
+        border: 1px solid rgba(229, 72, 77, 0.5);
+        color: #ff7b80;
+        padding: 10px 14px;
+        border-radius: 12px;
+        margin-bottom: 16px;
+        font-size: 0.85rem;
+    }
+
+        .pfe-validation.validation-summary-valid {
+            display: none;
+        }
+
+    .pfe-err {
+        display: block;
+        color: #ff6b70;
+        font-size: 0.78rem;
+        font-weight: 600;
+        margin-top: 4px;
+    }
+
+        .pfe-err.field-validation-valid {
+            display: none;
+        }
+
+    .pfe-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 16px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .pfe-preview {
+        position: sticky;
+        top: 20px;
+    }
+
+    .pfe-stage {
+        background: var(--wb-hdr-deep);
+        border: 2px solid rgba(255, 148, 24, 0.38);
+        border-radius: 16px;
+        padding: 16px;
+    }
+
+    .pfe-pv-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .pfe-pv-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #ff6a00, #ff9418);
+        color: #fff;
+        font-weight: 800;
+        font-size: 1.2rem;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+    }
+
+    .pfe-pv-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin: 9px 0;
+    }
+
+    .pfe-pv-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 9px;
+        border-radius: 99px;
+        background: rgba(8, 120, 232, 0.18);
+        border: 1px solid rgba(8, 120, 232, 0.4);
+        color: #7cc1ff;
+        font-size: 0.73rem;
+        font-weight: 700;
+    }
+
+        .pfe-pv-chip.orange {
+            background: rgba(255, 106, 0, 0.18);
+            border-color: rgba(255, 148, 24, 0.45);
+            color: #ffb27a;
+        }
+
+        .pfe-pv-chip.green {
+            background: rgba(16, 185, 129, 0.18);
+            border-color: rgba(52, 211, 153, 0.45);
+            color: #6ee7b7;
+        }
+
+    .pfe-pv-bio {
+        font-size: 0.84rem;
+        color: #bfd0e6;
+        line-height: 1.5;
+        margin: 10px 0 12px;
+        word-break: break-word;
+    }
+
+    .pfe-pv-meta {
+        font-size: 0.78rem;
+        color: #9fb0c7;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: 6px;
+        word-break: break-all;
+    }
+
+        .pfe-pv-meta i {
+            color: #ff9418;
+        }
+
+    /* Proposal Builder */
+    .wb-sec-box {
+        background: rgba(7, 30, 61, 0.75);
+        border: 1.5px solid rgba(8, 120, 232, 0.34);
+        border-radius: 13px;
+        padding: 13px 14px;
+        margin-bottom: 12px;
+    }
+
+    .wb-sec-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 8px;
+    }
+
+    .wb-step-num {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: #ff6a00;
+        color: #fff;
+        font-size: 0.78rem;
+        font-weight: 800;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+    }
+
+    .wb-sec-title strong {
+        font-size: 0.9rem;
+        color: #fff;
+    }
+
+    .wb-dyn-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 9px;
+    }
+
+    .wb-dyn-row {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        background: rgba(11, 45, 89, 0.55);
+        border: 1px solid rgba(8, 120, 232, 0.3);
+        border-radius: 10px;
+        padding: 8px;
+    }
+
+    .wb-dyn-row-fields {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: 1.3fr 0.7fr;
+        gap: 8px;
+    }
+
+        .wb-dyn-row-fields .span-2 {
+            grid-column: 1 / -1;
+        }
+
+    .wb-cta-presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    .wb-preset-pill {
+        padding: 4px 10px;
+        border-radius: 99px;
+        border: 1px solid rgba(255, 148, 24, 0.45);
+        background: rgba(255, 106, 0, 0.14);
+        color: #ffb27a;
+        font-size: 0.74rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .wb-preset-pill:hover {
+            background: #ff6a00;
+            color: #fff;
+        }
+
+    .wb-pv-section {
+        border-top: 1px dashed rgba(255, 255, 255, 0.14);
+        padding-top: 10px;
+        margin-top: 10px;
+    }
+
+        .wb-pv-section h5 {
+            margin: 0 0 5px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #ffb27a;
+        }
+
+    .wb-pv-text {
+        margin: 0;
+        font-size: 0.82rem;
+        color: #d6e2f0;
+        line-height: 1.5;
+        white-space: pre-line;
+        word-break: break-word;
+    }
+
+    .wb-pv-list {
+        margin: 4px 0 0;
+        padding-left: 18px;
+        color: #d6e2f0;
+        font-size: 0.8rem;
+        line-height: 1.5;
+    }
+
+        .wb-pv-list.out-scope {
+            color: #fda4af;
+        }
+
+    .wb-pv-link {
+        color: #6cb8ff;
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+        .wb-pv-link:hover {
+            color: #ff9418;
+            text-decoration: underline;
+        }
+
+    .wb-toast {
+        display: none;
+        margin-top: 10px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: rgba(16, 185, 129, 0.18);
+        border: 1px solid rgba(52, 211, 153, 0.5);
+        color: #6ee7b7;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+        .wb-toast.show {
+            display: block;
+            animation: flFadeUp 0.25s ease both;
+        }
+
+    /* Project Plan & Methodology */
+    .wb-proj-metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 11px;
+        margin: 12px 0 14px;
+    }
+
+    .wb-metric-box {
+        background: var(--wb-hdr-deep);
+        border: 1.5px solid rgba(8, 120, 232, 0.35);
+        border-radius: 12px;
+        padding: 11px 13px;
+    }
+
+        .wb-metric-box small {
+            display: block;
+            font-size: 0.69rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #93abc7;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .wb-metric-box strong {
+            font-size: 0.94rem;
+            color: #fff;
+            font-weight: 800;
+        }
+
+    .wb-progress-wrap {
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 99px;
+        height: 10px;
+        overflow: hidden;
+        margin: 7px 0 4px;
+        border: 1px solid rgba(8, 120, 232, 0.35);
+    }
+
+    .wb-progress-bar {
+        height: 100%;
+        width: 0%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #ff6a00, #34d399);
+        transition: width 0.35s ease;
+    }
+
+    .wb-meth-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 11px;
+        margin-bottom: 14px;
+    }
+
+    .wb-meth-card {
+        text-align: left;
+        background: var(--wb-hdr-deep);
+        border: 2px solid rgba(8, 120, 232, 0.35);
+        border-radius: 13px;
+        padding: 13px;
+        color: #d6e2f0;
+        cursor: pointer;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+        .wb-meth-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 148, 24, 0.65);
+        }
+
+        .wb-meth-card.active {
+            border-color: #ff6a00;
+            background: rgba(255, 106, 0, 0.13);
+        }
+
+        .wb-meth-card strong {
+            font-size: 0.98rem;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 4px;
+        }
+
+            .wb-meth-card strong i {
+                color: #ff9418;
+            }
+
+        .wb-meth-card small {
+            color: #b8cbe0;
+            font-size: 0.78rem;
+            line-height: 1.4;
+            display: block;
+        }
+
+    .wb-meth-detail {
+        background: var(--wb-hdr-deep);
+        border: 1.5px solid rgba(255, 148, 24, 0.42);
+        border-radius: 13px;
+        padding: 15px;
+    }
+
+    .wb-flow-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 7px;
+        margin: 10px 0 12px;
+    }
+
+    .wb-flow-step {
+        padding: 5px 10px;
+        border-radius: 8px;
+        background: rgba(8, 120, 232, 0.18);
+        border: 1px solid rgba(8, 120, 232, 0.45);
+        color: #eef4fc;
+        font-size: 0.76rem;
+        font-weight: 700;
+    }
+
+    .wb-flow-arrow {
+        color: #ff9418;
+        font-weight: 800;
+    }
+
+    .wb-plan-cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .wb-plan-subbox {
+        background: rgba(11, 45, 89, 0.52);
+        border: 1px solid rgba(8, 120, 232, 0.28);
+        border-radius: 11px;
+        padding: 11px 13px;
+    }
+
+        .wb-plan-subbox h5 {
+            margin: 0 0 6px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: #ffb27a;
+        }
+
+        .wb-plan-subbox ul {
+            margin: 0;
+            padding-left: 16px;
+            color: #d6e2f0;
+            font-size: 0.8rem;
+            line-height: 1.5;
+        }
+
+    .wb-scrum-bar {
+        display: none;
+        margin-top: 11px;
+        padding: 11px 12px;
+        border-radius: 11px;
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+        .wb-scrum-bar.show {
+            display: block;
+        }
+
+    .wb-ms-list {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+    }
+
+    .wb-ms-card {
+        background: var(--wb-hdr-deep);
+        border: 1.8px solid rgba(8, 120, 232, 0.38);
+        border-left: 5px solid #0878E8;
+        border-radius: 13px;
+        padding: 14px 16px;
+    }
+
+        .wb-ms-card.status-completed {
+            border-left-color: #10b981;
+        }
+
+        .wb-ms-card.status-inprogress {
+            border-left-color: #ff6a00;
+        }
+
+    .wb-ms-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+    }
+
+    .wb-ms-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        flex-wrap: wrap;
+    }
+
+    .wb-ms-idx {
+        padding: 2px 8px;
+        border-radius: 7px;
+        background: rgba(255, 106, 0, 0.2);
+        color: #ffb27a;
+        font-family: 'Space Mono', monospace;
+        font-size: 0.75rem;
+        font-weight: 800;
+    }
+
+    .wb-ms-title {
+        font-size: 0.96rem;
+        font-weight: 800;
+        color: #fff;
+    }
+
+    .wb-ms-date {
+        font-size: 0.76rem;
+        color: #93abc7;
+        font-weight: 700;
+    }
+
+    .wb-status-btn {
+        padding: 4px 11px;
+        border-radius: 99px;
+        border: 1px solid transparent;
+        font-size: 0.73rem;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
+        .wb-status-btn.pending {
+            background: rgba(100, 116, 139, 0.25);
+            border-color: rgba(148, 163, 184, 0.45);
+            color: #cbd5e1;
+        }
+
+        .wb-status-btn.inprogress {
+            background: rgba(255, 106, 0, 0.22);
+            border-color: rgba(255, 148, 24, 0.55);
+            color: #ffb27a;
+        }
+
+        .wb-status-btn.completed {
+            background: rgba(16, 185, 129, 0.22);
+            border-color: rgba(52, 211, 153, 0.55);
+            color: #6ee7b7;
+        }
+
+    .wb-ms-body {
+        display: grid;
+        grid-template-columns: 1fr 1.25fr;
+        gap: 10px;
+    }
+
+    .wb-ms-sub {
+        background: rgba(11, 45, 89, 0.48);
+        border: 1px solid rgba(8, 120, 232, 0.24);
+        border-radius: 9px;
+        padding: 9px 11px;
+    }
+
+        .wb-ms-sub small {
+            display: block;
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #7cc1ff;
+            margin-bottom: 3px;
+        }
+
+        .wb-ms-sub p {
+            margin: 0;
+            font-size: 0.8rem;
+            color: #dce7f5;
+            line-height: 1.45;
+            white-space: pre-line;
+        }
+
+    .wb-collapse {
+        display: none;
+        margin-top: 12px;
+        padding: 14px;
+        border-radius: 13px;
+        background: rgba(7, 30, 61, 0.92);
+        border: 1.5px dashed rgba(255, 148, 24, 0.52);
+    }
+
+        .wb-collapse.open {
+            display: block;
+            animation: flFadeUp 0.25s ease both;
+        }
+
+    @@keyframes flFadeUp {
+        from {
+            opacity: 0;
+            transform: translateY(14px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @@keyframes wbModeSwap {
+        from {
+            opacity: 0;
+            transform: translateY(12px) scale(0.99);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @@keyframes flFloat {
+        0%, 100% {
+            transform: translateY(0px);
+        }
+
+        50% {
+            transform: translateY(-9px);
+        }
+    }
+
+    @@keyframes flPulse {
+        0%, 100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        50% {
+            opacity: 0.45;
+            transform: scale(0.8);
+        }
+    }
+
+    @@keyframes flWavePulse {
+        0%, 100% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.35;
+        }
+    }
+
+    @@keyframes flBadgePulse {
+        0%, 100% {
+            transform: scale(1);
+            box-shadow: 0 2px 8px rgba(255, 59, 48, 0.55);
+        }
+
+        50% {
+            transform: scale(1.08);
+            box-shadow: 0 2px 14px rgba(255, 59, 48, 0.85);
+        }
+    }
+
+    @@keyframes flDotBounce {
+        0%, 100% {
+            opacity: 0.45;
+            transform: translateY(0px);
+        }
+
+        50% {
+            opacity: 1;
+            transform: translateY(-3px);
+        }
+    }
+
+    @@media (max-width: 980px) {
+        .pfe-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .pfe-preview {
+            position: static;
+        }
+
+        .wb-proj-metrics {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .wb-meth-grid, .wb-plan-cols, .wb-ms-body {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 820px) {
+        .pf-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .fl-hero-art, .fl-doodles {
+            display: none;
+        }
+    }
+
+    @@media (max-width: 720px) {
+        .fl-shell {
+            flex-direction: column;
+        }
+
+        .fl-side {
+            width: 100%;
+            flex-direction: row;
+            align-items: center;
+            overflow-x: auto;
+            padding: 12px;
+            border-right: 0;
+            border-bottom: 1px solid rgba(8, 120, 232, 0.35);
+        }
+
+        .fl-brand, .fl-label {
+            display: none;
+        }
+
+        .wb-role-switch {
+            min-width: 196px;
+            margin: 0 6px 0 0;
+        }
+
+        .fl-side-btn {
+            width: auto;
+            white-space: nowrap;
+        }
+
+        .pfe-row-2, .pfe-row-3, .wb-dyn-row-fields, .wb-proj-metrics {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .fl-side-badge {
+        margin-left: auto;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 99px;
+        background: #ff3b30;
+        color: #fff;
+        font-size: 0.7rem;
+        font-weight: 800;
+        line-height: 20px;
+        text-align: center;
+        box-shadow: 0 2px 8px rgba(255, 59, 48, 0.55);
+        animation: flBadgePulse 2.2s ease-in-out infinite;
+    }
+
+    .cj-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 14px;
+    }
+
+    .cj-card {
+        background: var(--wb-hdr-bg);
+        border: 1.8px solid var(--wb-hdr-border);
+        border-radius: 15px;
+        padding: 16px 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        box-shadow: 0 8px 20px rgba(4, 16, 36, 0.32);
+        transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .cj-card:hover {
+            transform: translateY(-4px);
+            border-color: #ff6a00;
+            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.38);
+        }
+
+        .cj-card h4 {
+            margin: 0 0 6px;
+            color: #fff;
+            font-weight: 800;
+            font-size: 1.02rem;
+        }
+
+    .cj-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 0.8rem;
+        color: #bfd0e6;
+        font-weight: 600;
+    }
+
+    .cj-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+</style>
+
+<!-- Floating Background Shapes -->
+<div class="fl-doodles" aria-hidden="true">
+    <div class="fl-doodle d1 wb-doodle-item"><span class="fl-doodle-inner"><i class="bi bi-briefcase-fill"></i></span></div>
+    <div class="fl-doodle d2 blue wb-doodle-item"><span class="fl-doodle-inner"><i id="wbDoodle2Icon" class="bi @doodle2Icon"></i></span></div>
+    <div class="fl-doodle d3 blue wb-doodle-item"><span class="fl-doodle-inner"><i class="bi bi-kanban-fill"></i></span></div>
+    <div class="fl-doodle d4 wb-doodle-item"><span class="fl-doodle-inner"><i id="wbDoodle4Icon" class="bi @doodle4Icon"></i></span></div>
+</div>
+
+<!-- Top Bar -->
+<div class="dash-top-wrap">
+    @await Html.PartialAsync("_TopBar")
+</div>
+
+<div class="fl-shell">
+    <aside class="fl-side">
+        <div class="fl-brand">
+            <i id="wbBrandIcon" class="bi @brandIcon"></i>
+            <span id="wbBrandTitle">@brandTitle</span>
+            @if (isBothRole)
+            {
+                <span class="wb-role-chip">BOTH</span>
+            }
+        </div>
+
+        @if (isBothRole)
+        {
+            <div id="wbRoleSwitch" class="wb-role-switch @(activeBothMode == "Client" ? "is-client" : "")" role="group" aria-label="Switch dashboard mode">
+                <span class="wb-role-thumb" aria-hidden="true"></span>
+                <button type="button"
+                        class="wb-role-opt @(activeBothMode == "Freelancer" ? "active" : "")"
+                        data-switch-mode="Freelancer"
+                        aria-pressed="@(activeBothMode == "Freelancer" ? "true" : "false")">
+                    <i class="bi bi-laptop"></i><span>Freelancer</span>
+                </button>
+                <button type="button"
+                        class="wb-role-opt @(activeBothMode == "Client" ? "active" : "")"
+                        data-switch-mode="Client"
+                        aria-pressed="@(activeBothMode == "Client" ? "true" : "false")">
+                    <i class="bi bi-building"></i><span>Client</span>
+                </button>
+            </div>
+        }
+
+        <div class="fl-label">FORMS</div>
+
+        @foreach (var e in entities)
+        {
+            var hideOnInit = isBothRole && e.For != "Both" && e.For != activeBothMode;
+            if (directKeys.Contains(e.Key))
+            {
+                <a class="fl-side-btn @(hideOnInit ? "wb-mode-hidden" : "")"
+                   data-for="@e.For"
+                   href="@Url.Action(e.All, e.Ctrl)">
+                    <i class="bi @e.Icon"></i><span>@e.Key</span>
+                    @if (e.Key == "Notification")
+                    {
+                        <span id="sideNotiBadge" class="fl-side-badge" style="display:@(unreadCount > 0 ? "inline-block" : "none");">
+                            @(unreadCount > 99 ? "99+" : unreadCount.ToString())
+                        </span>
+                    }
+                </a>
+            }
+            else
+            {
+                <button type="button"
+                        class="fl-side-btn @(e.Key == selected ? "active" : "") @(hideOnInit ? "wb-mode-hidden" : "")"
+                        data-for="@e.For"
+                        data-key="@e.Key"
+                        data-icon="@e.Icon"
+                        data-all="@Url.Action(e.All, e.Ctrl)"
+                        data-add="@Url.Action("Add", e.Ctrl)"
+                        data-details="@Url.Action("Details", e.Ctrl)"
+                        data-edit="@Url.Action("Edit", e.Ctrl)"
+                        data-remove="@Url.Action("Remove", e.Ctrl)">
+                    <i class="bi @e.Icon"></i><span>@e.Key</span>
+                </button>
+            }
+        }
+    </aside>
+
+    <main class="fl-main">
+
+        @if (isBothRole)
+        {
+            <div id="wbDashToolbar" class="wb-dash-toolbar @(activeBothMode == "Client" ? "is-client" : "")">
+                <div class="wb-dash-state">
+                    <span class="wb-dash-state-dot" aria-hidden="true"></span>
+                    <span id="wbDashStateText">@(activeBothMode == "Client" ? "Client Dashboard" : "Freelancer Dashboard")</span>
+                </div>
+                <button type="button"
+                        id="wbQuickSwitchBtn"
+                        class="wb-quick-switch @(activeBothMode == "Client" ? "is-client" : "")">
+                    <i class="bi bi-arrow-left-right"></i>
+                    <span id="wbQuickSwitchLabel">@(activeBothMode == "Client" ? "Switch to Freelancer" : "Switch to Client")</span>
+                </button>
+            </div>
+        }
+
+        <!-- Panel 1: Generic Entity Actions (No Record ID) -->
+        <div id="entityPanel" class="fl-panel" style="display:@entityDisplay;">
+            <div class="fl-hero" id="flHero">
+                <div class="fl-hero-left">
+                    <span class="fl-pill"><span class="fl-pill-dot"></span><i id="flIcon" class="bi"></i> <span class="wb-mode-upper">@brandTitle.ToUpper()</span></span>
+                    <h1 id="flTitle"></h1>
+                    <p>Pick an action below, or open All to select a specific item.</p>
+                </div>
+
+                <div class="fl-hero-art" aria-hidden="true">
+
+                    <!-- Skill -->
+                    <svg id="entArt_Skill" class="fl-interactive-svg ent-art-svg" data-ent-art="Skill" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none;">
+                        <circle id="entSkill_ring" cx="116" cy="58" r="42" stroke="#0878E8" stroke-width="2.2" stroke-dasharray="6 6" opacity="0.78" />
+                        <g id="entSkill_bars">
+                            <rect x="28" y="30" width="88" height="60" rx="13" fill="#071e3d" stroke="#0878E8" stroke-width="2.4" />
+                            <rect x="44" y="64" width="14" height="14" rx="4" fill="#34d399" />
+                            <rect x="65" y="53" width="14" height="25" rx="4" fill="#FF9418" />
+                            <rect x="86" y="42" width="14" height="36" rx="4" fill="#0878E8" />
+                        </g>
+                        <g id="entSkill_bolt">
+                            <path d="M136 22L126 42H136L131 60L150 38H139L145 22H136Z" fill="#FF9418" stroke="#071e3d" stroke-width="1.6" stroke-linejoin="round" />
+                        </g>
+                    </svg>
+
+                    <!-- Contract -->
+                    <svg id="entArt_Contract" class="fl-interactive-svg ent-art-svg" data-ent-art="Contract" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none;">
+                        <circle id="entCont_ring" cx="92" cy="60" r="46" stroke="#FF9418" stroke-width="2.2" stroke-dasharray="6 6" opacity="0.65" />
+                        <g id="entCont_doc">
+                            <rect x="46" y="18" width="76" height="84" rx="11" fill="#071e3d" stroke="#0878E8" stroke-width="2.6" />
+                            <rect x="60" y="34" width="46" height="6" rx="3" fill="#ffffff" opacity="0.88" />
+                            <rect x="60" y="47" width="38" height="5.5" rx="2.7" fill="#6cb8ff" opacity="0.78" />
+                            <rect x="60" y="59" width="44" height="5.5" rx="2.7" fill="#6cb8ff" opacity="0.55" />
+                            <path d="M60 84C68 74 75 90 83 80C89 72 95 86 105 79" stroke="#FF9418" stroke-width="3" stroke-linecap="round" fill="none" />
+                        </g>
+                        <g id="entCont_seal">
+                            <circle cx="124" cy="80" r="18" fill="#10b981" stroke="#071e3d" stroke-width="2.6" />
+                            <path d="M116 80L121.5 85.5L133 74" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+                        </g>
+                    </svg>
+
+                </div>
+            </div>
+
+            <div class="fl-actions">
+                <a id="aAll" class="fl-act" href="#"><i class="bi bi-list-ul"></i><strong>All</strong><small>View all items</small></a>
+                <a id="aAdd" class="fl-act" href="#"><i class="bi bi-plus-circle-fill"></i><strong>Add</strong><small>Create new</small></a>
+                <a id="aDetails" class="fl-act" href="#"><i class="bi bi-info-circle-fill"></i><strong>Details</strong><small>Pick from list</small></a>
+                <a id="aEdit" class="fl-act" href="#"><i class="bi bi-pencil-square"></i><strong>Edit</strong><small>Pick from list</small></a>
+                <a id="aRemove" class="fl-act danger" href="#"><i class="bi bi-trash3-fill"></i><strong>Remove</strong><small>Pick from list</small></a>
+            </div>
+        </div>
+
+        <!-- Panel 2: Proposal Builder (Concise, 5 Key Elements) -->
+        <div id="proposalPanel" class="fl-panel" style="display:@proposalDisplay;">
+            <div class="fl-hero">
+                <div class="fl-hero-left">
+                    <span class="fl-pill"><span class="fl-pill-dot"></span><i class="bi bi-send-fill"></i> PROPOSAL</span>
+                    <h1>Proposal</h1>
+                    <p>Build a clear, winning proposal with live client preview.</p>
+                    <div class="fl-hero-btns">
+                        <a href="@Url.Action("AllProposal", "Proposal")" class="pfe-btn pfe-btn-blue"><i class="bi bi-list-ul"></i><span>All Proposals</span></a>
+                        <a href="@Url.Action("Add", "Proposal")" class="pfe-btn pfe-btn-orange"><i class="bi bi-plus-circle-fill"></i><span>Add Proposal</span></a>
+                    </div>
+                </div>
+
+                <div class="fl-hero-art" aria-hidden="true">
+                    <svg id="entArt_Proposal" class="fl-interactive-svg" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle id="entProp_ring" cx="92" cy="60" r="46" stroke="#FF9418" stroke-width="2.2" stroke-dasharray="7 6" opacity="0.65" />
+                        <g id="entProp_env">
+                            <rect x="36" y="48" width="84" height="52" rx="10" fill="#071e3d" stroke="#0878E8" stroke-width="2.5" />
+                            <path d="M40 53L78 78L116 53" stroke="#0878E8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+                            <rect x="49" y="82" width="28" height="5" rx="2.5" fill="#34d399" opacity="0.8" />
+                        </g>
+                        <g id="entProp_plane">
+                            <path d="M88 46L148 18L128 70L110 51L88 46Z" fill="#FF6A00" stroke="#FF9418" stroke-width="2" stroke-linejoin="round" />
+                            <path d="M148 18L110 51" stroke="#071e3d" stroke-width="2.2" stroke-linecap="round" />
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="pfe-layout">
+                <!-- Left: 5 Sections -->
+                <div class="pfe-card">
+                    <div class="pfe-card-head">
+                        <h3><i class="bi bi-file-earmark-richtext-fill"></i> Proposal Builder</h3>
+                        <button type="button" id="propResetBtn" class="pfe-btn pfe-btn-ghost" style="padding:5px 11px; font-size:0.76rem;">
+                            <i class="bi bi-arrow-counterclockwise"></i><span>Reset</span>
+                        </button>
+                    </div>
+
+                    <div class="pfe-row-3">
+                        <div class="pfe-field">
+                            <label class="pfe-label" for="propTitle">Title</label>
+                            <input id="propTitle" type="text" class="pfe-input no-icon" placeholder="Project title" />
+                        </div>
+                        <div class="pfe-field">
+                            <label class="pfe-label" for="propClient">Client</label>
+                            <input id="propClient" type="text" class="pfe-input no-icon" placeholder="Client name" />
+                        </div>
+                        <div class="pfe-field">
+                            <label class="pfe-label" for="propBudget">Budget</label>
+                            <input id="propBudget" type="text" class="pfe-input no-icon" placeholder="$1,200" />
+                        </div>
+                    </div>
+
+                    <!-- 1. Hook -->
+                    <div class="wb-sec-box">
+                        <div class="wb-sec-title">
+                            <span class="wb-step-num">1</span>
+                            <strong>Hook</strong>
+                        </div>
+                        <textarea id="propHook" class="pfe-textarea no-icon" rows="2" placeholder="Show you read the brief and understand the client's main goal."></textarea>
+                    </div>
+
+                    <!-- 2. Scope & Solution -->
+                    <div class="wb-sec-box">
+                        <div class="wb-sec-title">
+                            <span class="wb-step-num">2</span>
+                            <strong>Scope &amp; Solution</strong>
+                        </div>
+                        <div class="pfe-field">
+                            <label class="pfe-label" for="propApproach">Approach</label>
+                            <textarea id="propApproach" class="pfe-textarea no-icon" rows="2" placeholder="Brief steps on how you will deliver this project."></textarea>
+                        </div>
+                        <div class="pfe-row-2">
+                            <div class="pfe-field" style="margin-bottom:0;">
+                                <label class="pfe-label" for="propDeliverables">Deliverables (one per line)</label>
+                                <textarea id="propDeliverables" class="pfe-textarea no-icon" rows="3" placeholder="Responsive UI&#10;Backend &amp; database"></textarea>
+                            </div>
+                            <div class="pfe-field" style="margin-bottom:0;">
+                                <label class="pfe-label" for="propOutOfScope">Out of Scope (one per line)</label>
+                                <textarea id="propOutOfScope" class="pfe-textarea no-icon" rows="3" placeholder="Hosting fees&#10;Copywriting"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Timeline & Milestones -->
+                    <div class="wb-sec-box">
+                        <div class="wb-sec-title">
+                            <span class="wb-step-num">3</span>
+                            <strong>Timeline &amp; Milestones</strong>
+                        </div>
+                        <div class="pfe-field">
+                            <label class="pfe-label" for="propDuration">Total Duration</label>
+                            <input id="propDuration" type="text" class="pfe-input no-icon" placeholder="e.g. 4 weeks" />
+                        </div>
+                        <div id="propMilestonesList" class="wb-dyn-list"></div>
+                        <button type="button" id="propAddMsBtn" class="pfe-btn pfe-btn-blue" style="padding:6px 12px; font-size:0.78rem;">
+                            <i class="bi bi-plus-lg"></i><span>Add Milestone</span>
+                        </button>
+                    </div>
+
+                    <!-- 4. Portfolio / Social Proof -->
+                    <div class="wb-sec-box">
+                        <div class="wb-sec-title">
+                            <span class="wb-step-num">4</span>
+                            <strong>Portfolio / Social Proof</strong>
+                        </div>
+                        <div id="propPortfolioList" class="wb-dyn-list"></div>
+                        <button type="button" id="propAddPfBtn" class="pfe-btn pfe-btn-blue" style="padding:6px 12px; font-size:0.78rem;">
+                            <i class="bi bi-plus-lg"></i><span>Add Example</span>
+                        </button>
+                    </div>
+
+                    <!-- 5. Call to Action -->
+                    <div class="wb-sec-box" style="margin-bottom:0;">
+                        <div class="wb-sec-title">
+                            <span class="wb-step-num">5</span>
+                            <strong>Call to Action</strong>
+                        </div>
+                        <div class="wb-cta-presets">
+                            <button type="button" class="wb-preset-pill" data-cta="How about a quick 10-minute call to align on details?">10-min call</button>
+                            <button type="button" class="wb-preset-pill" data-cta="Could you share a bit more detail on the top priority feature?">Ask for details</button>
+                            <button type="button" class="wb-preset-pill" data-cta="If this plan looks good, I can start Milestone 1 right away.">Ready to start</button>
+                        </div>
+                        <textarea id="propCta" class="pfe-textarea no-icon" rows="2" placeholder="End with a clear question or next step."></textarea>
+                    </div>
+
+                    <div class="pfe-actions">
+                        <button type="button" id="propCopyBtn" class="pfe-btn pfe-btn-orange"><i class="bi bi-clipboard-check-fill"></i><span>Copy Proposal</span></button>
+                        <button type="button" id="propSaveBtn" class="pfe-btn pfe-btn-ghost"><i class="bi bi-save-fill"></i><span>Save Draft</span></button>
+                    </div>
+                    <div id="propToast" class="wb-toast"></div>
+                </div>
+
+                <!-- Right: Live Preview -->
+                <aside class="pfe-card pfe-preview">
+                    <div class="pfe-card-head">
+                        <h3><i class="bi bi-eye-fill"></i> Live Preview</h3>
+                        <span class="pfe-id-chip">CLIENT VIEW</span>
+                    </div>
+
+                    <div class="pfe-stage">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                            <div>
+                                <h4 id="pvPropTitle" style="margin:0; font-weight:800; color:#fff; font-size:1.08rem;">Title</h4>
+                                <small id="pvPropClient" style="color:#ffb27a; font-weight:700;">Client</small>
+                            </div>
+                            <span id="pvPropBudget" class="pfe-pv-chip orange">$0</span>
+                        </div>
+
+                        <div class="pfe-pv-chips">
+                            <span class="pfe-pv-chip"><i class="bi bi-clock-fill"></i> <span id="pvPropDuration">—</span></span>
+                            <span class="pfe-pv-chip green"><i class="bi bi-flag-fill"></i> <span id="pvPropMsCount">0 Milestones</span></span>
+                        </div>
+
+                        <div class="wb-pv-section">
+                            <h5>1. Hook</h5>
+                            <p id="pvPropHook" class="wb-pv-text"></p>
+                        </div>
+
+                        <div class="wb-pv-section">
+                            <h5>2. Scope &amp; Solution</h5>
+                            <p id="pvPropApproach" class="wb-pv-text"></p>
+                            <small style="color:#6ee7b7; font-weight:800; font-size:0.73rem; display:block; margin-top:7px;">Deliverables</small>
+                            <ul id="pvPropDeliverables" class="wb-pv-list"></ul>
+                            <small style="color:#fda4af; font-weight:800; font-size:0.73rem; display:block; margin-top:7px;">Out of Scope</small>
+                            <ul id="pvPropOutOfScope" class="wb-pv-list out-scope"></ul>
+                        </div>
+
+                        <div class="wb-pv-section">
+                            <h5>3. Timeline &amp; Milestones</h5>
+                            <ul id="pvPropMilestones" class="wb-pv-list"></ul>
+                        </div>
+
+                        <div class="wb-pv-section">
+                            <h5>4. Portfolio</h5>
+                            <ul id="pvPropPortfolio" class="wb-pv-list"></ul>
+                        </div>
+
+                        <div class="wb-pv-section">
+                            <h5>5. Call to Action</h5>
+                            <p id="pvPropCta" class="wb-pv-text" style="color:#fff; font-weight:700;"></p>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+
+        <!-- Panel 3: Project Overview, Milestones & Methodology -->
+        <div id="projectPanel" class="fl-panel" style="display:@projectDisplay;">
+            <div class="fl-hero">
+                <div class="fl-hero-left">
+                    <span class="fl-pill"><span class="fl-pill-dot"></span><i class="bi bi-kanban-fill"></i> PROJECT</span>
+                    <h1>Project</h1>
+                    <p>Overview, milestones, how work gets done, and execution plan (Waterfall / Agile / Scrum).</p>
+                    <div class="fl-hero-btns">
+                        <a href="@Url.Action("AllProject", "Project")" class="pfe-btn pfe-btn-blue"><i class="bi bi-list-ul"></i><span>All Projects</span></a>
+                        <a href="@Url.Action("Add", "Project")" class="pfe-btn pfe-btn-orange"><i class="bi bi-plus-circle-fill"></i><span>Add Project</span></a>
+                        <button type="button" id="projToggleEditBtn" class="pfe-btn pfe-btn-ghost"><i class="bi bi-pencil-square"></i><span>Edit Info</span></button>
+                    </div>
+                </div>
+
+                <div class="fl-hero-art" aria-hidden="true">
+                    <svg id="entArt_Project" class="fl-interactive-svg" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle id="entProj_ring" cx="92" cy="60" r="46" stroke="#FF9418" stroke-width="2.2" stroke-dasharray="6 6" opacity="0.65" />
+                        <g id="entProj_board">
+                            <rect x="36" y="26" width="112" height="68" rx="12" fill="#071e3d" stroke="#0878E8" stroke-width="2.5" />
+                            <rect x="48" y="37" width="24" height="6" rx="3" fill="#34d399" opacity="0.8" />
+                            <rect x="80" y="37" width="24" height="6" rx="3" fill="#FF9418" opacity="0.8" />
+                            <rect x="112" y="37" width="24" height="6" rx="3" fill="#6cb8ff" opacity="0.8" />
+                        </g>
+                        <g id="entProj_col1">
+                            <rect x="48" y="49" width="24" height="16" rx="4" fill="#34d399" />
+                            <rect x="48" y="70" width="24" height="12" rx="4" fill="#10b981" opacity="0.65" />
+                        </g>
+                        <g id="entProj_col2">
+                            <rect x="80" y="49" width="24" height="22" rx="4" fill="#FF6A00" />
+                            <rect x="80" y="76" width="24" height="8" rx="3.5" fill="#FF9418" opacity="0.7" />
+                        </g>
+                        <g id="entProj_col3">
+                            <rect x="112" y="49" width="24" height="13" rx="4" fill="#0878E8" />
+                            <rect x="112" y="67" width="24" height="16" rx="4" fill="#3da0ff" opacity="0.72" />
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- 1. Overview -->
+            <div class="pfe-card" style="margin-bottom:16px;">
+                <div class="pfe-card-head">
+                    <h3><i class="bi bi-folder2-open"></i> <span id="projViewTitle">Project Title</span></h3>
+                    <span id="projViewStatusChip" class="pfe-pv-chip orange">In Progress</span>
+                </div>
+
+                <p id="projViewDesc" class="wb-pv-text"></p>
+
+                <div class="wb-proj-metrics">
+                    <div class="wb-metric-box"><small>Client</small><strong id="projViewClient">—</strong></div>
+                    <div class="wb-metric-box"><small>Budget</small><strong id="projViewBudget">—</strong></div>
+                    <div class="wb-metric-box"><small>Timeline</small><strong id="projViewDates">—</strong></div>
+                    <div class="wb-metric-box"><small>Plan Type</small><strong id="projViewMethodChip" style="color:#ffb27a;">Scrum</strong></div>
+                </div>
+
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:800;">
+                        <span>Progress</span>
+                        <span id="projProgressLabel" style="color:#6ee7b7;">0%</span>
+                    </div>
+                    <div class="wb-progress-wrap"><div id="projProgressBar" class="wb-progress-bar"></div></div>
+                </div>
+
+                <div style="margin-top:10px; font-size:0.8rem; color:#9fb0c7;">
+                    <strong style="color:#7cc1ff;">Stack:</strong> <span id="projViewStack">—</span>
+                </div>
+
+                <div id="projEditBox" class="wb-collapse">
+                    <div class="pfe-row-3">
+                        <div class="pfe-field"><label class="pfe-label" for="projInTitle">Title</label><input id="projInTitle" type="text" class="pfe-input no-icon" /></div>
+                        <div class="pfe-field"><label class="pfe-label" for="projInClient">Client</label><input id="projInClient" type="text" class="pfe-input no-icon" /></div>
+                        <div class="pfe-field"><label class="pfe-label" for="projInBudget">Budget</label><input id="projInBudget" type="text" class="pfe-input no-icon" /></div>
+                    </div>
+                    <div class="pfe-row-2">
+                        <div class="pfe-field"><label class="pfe-label" for="projInDates">Timeline</label><input id="projInDates" type="text" class="pfe-input no-icon" /></div>
+                        <div class="pfe-field">
+                            <label class="pfe-label" for="projInStatus">Status</label>
+                            <select id="projInStatus" class="pfe-select no-icon">
+                                <option value="Planning">Planning</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="In Review">In Review</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="pfe-field"><label class="pfe-label" for="projInDesc">Summary</label><textarea id="projInDesc" class="pfe-textarea no-icon" rows="2"></textarea></div>
+                    <div class="pfe-field"><label class="pfe-label" for="projInStack">Tech Stack</label><input id="projInStack" type="text" class="pfe-input no-icon" /></div>
+                    <div class="pfe-actions" style="margin-top:8px; padding-top:8px;">
+                        <button type="button" id="projSaveInfoBtn" class="pfe-btn pfe-btn-orange"><i class="bi bi-check2-circle"></i><span>Save</span></button>
+                        <button type="button" id="projResetBtn" class="pfe-btn pfe-btn-ghost"><i class="bi bi-arrow-counterclockwise"></i><span>Reset</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Plan & Methodology -->
+            <div class="pfe-card" style="margin-bottom:16px;">
+                <div class="pfe-card-head">
+                    <h3><i class="bi bi-diagram-3-fill"></i> Plan &amp; Methodology</h3>
+                    <span class="pfe-id-chip">WATERFALL &middot; AGILE &middot; SCRUM</span>
+                </div>
+
+                <div class="wb-meth-grid">
+                    <button type="button" class="wb-meth-card" data-method="Waterfall">
+                        <strong><i class="bi bi-bar-chart-steps"></i> Waterfall</strong>
+                        <small>Linear phases. Best for fixed scope.</small>
+                    </button>
+                    <button type="button" class="wb-meth-card" data-method="Agile">
+                        <strong><i class="bi bi-arrow-repeat"></i> Agile</strong>
+                        <small>Iterative cycles with ongoing feedback.</small>
+                    </button>
+                    <button type="button" class="wb-meth-card" data-method="Scrum">
+                        <strong><i class="bi bi-speedometer2"></i> Scrum</strong>
+                        <small>Fixed sprints, clear roles, regular demos.</small>
+                    </button>
+                </div>
+
+                <div class="wb-meth-detail">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <h4 id="methDetailTitle" style="margin:0; font-size:0.98rem; font-weight:800; color:#fff;">Scrum</h4>
+                        <span id="methFitBadge" class="pfe-pv-chip orange">Iterative</span>
+                    </div>
+                    <p id="methDetailSummary" class="wb-pv-text" style="margin-top:4px;"></p>
+
+                    <div id="methFlowStrip" class="wb-flow-strip"></div>
+
+                    <div class="wb-plan-cols">
+                        <div class="wb-plan-subbox">
+                            <h5>Workflow</h5>
+                            <ul id="methRulesList"></ul>
+                        </div>
+                        <div class="wb-plan-subbox">
+                            <h5>Tracking</h5>
+                            <ul id="methTrackingList"></ul>
+                        </div>
+                    </div>
+
+                    <div id="scrumSettingsBar" class="wb-scrum-bar">
+                        <div class="pfe-row-3">
+                            <div class="pfe-field" style="margin-bottom:0;">
+                                <label class="pfe-label" for="scrumSprintLen">Sprint Length</label>
+                                <select id="scrumSprintLen" class="pfe-select no-icon">
+                                    <option value="1 Week">1 Week</option>
+                                    <option value="2 Weeks">2 Weeks</option>
+                                    <option value="3 Weeks">3 Weeks</option>
+                                    <option value="4 Weeks">4 Weeks</option>
+                                </select>
+                            </div>
+                            <div class="pfe-field" style="margin-bottom:0;">
+                                <label class="pfe-label" for="scrumRoles">Roles</label>
+                                <input id="scrumRoles" type="text" class="pfe-input no-icon" placeholder="PO / SM / Dev" />
+                            </div>
+                            <div class="pfe-field" style="margin-bottom:0;">
+                                <label class="pfe-label" for="scrumCeremonies">Meetings</label>
+                                <input id="scrumCeremonies" type="text" class="pfe-input no-icon" placeholder="Daily 15m + Demo" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pfe-field" style="margin-top:11px; margin-bottom:0;">
+                        <label class="pfe-label" for="projCustomPlan">Plan Notes</label>
+                        <textarea id="projCustomPlan" class="pfe-textarea no-icon" rows="2" placeholder="Optional notes on communication or sign-off rules."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Milestones -->
+            <div class="pfe-card">
+                <div class="pfe-card-head">
+                    <h3><i class="bi bi-flag-fill"></i> Milestones</h3>
+                    <button type="button" id="projToggleAddMsBtn" class="pfe-btn pfe-btn-orange" style="padding:6px 13px; font-size:0.8rem;">
+                        <i class="bi bi-plus-circle-fill"></i><span>Add Milestone</span>
+                    </button>
+                </div>
+
+                <div id="projAddMsBox" class="wb-collapse" style="margin-top:0; margin-bottom:14px;">
+                    <div class="pfe-row-3">
+                        <div class="pfe-field"><label class="pfe-label" for="msNewTitle">Title</label><input id="msNewTitle" type="text" class="pfe-input no-icon" placeholder="Milestone name" /></div>
+                        <div class="pfe-field"><label class="pfe-label" for="msNewDate">Target</label><input id="msNewDate" type="text" class="pfe-input no-icon" placeholder="Week 2" /></div>
+                        <div class="pfe-field">
+                            <label class="pfe-label" for="msNewStatus">Status</label>
+                            <select id="msNewStatus" class="pfe-select no-icon">
+                                <option value="Pending">Pending</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="pfe-row-2">
+                        <div class="pfe-field"><label class="pfe-label" for="msNewDeliv">Deliverables</label><textarea id="msNewDeliv" class="pfe-textarea no-icon" rows="2" placeholder="What gets delivered"></textarea></div>
+                        <div class="pfe-field"><label class="pfe-label" for="msNewHow">How We Work</label><textarea id="msNewHow" class="pfe-textarea no-icon" rows="2" placeholder="Steps to execute it"></textarea></div>
+                    </div>
+                    <div class="pfe-actions" style="margin-top:6px; padding-top:8px;">
+                        <button type="button" id="msSaveNewBtn" class="pfe-btn pfe-btn-orange"><i class="bi bi-check2-circle"></i><span>Save</span></button>
+                        <button type="button" id="msCancelNewBtn" class="pfe-btn pfe-btn-ghost"><i class="bi bi-x-lg"></i><span>Cancel</span></button>
+                    </div>
+                </div>
+
+                <div id="projMilestonesContainer" class="wb-ms-list"></div>
+                <div id="projToast" class="wb-toast"></div>
+            </div>
+        </div>
+
+        <!-- Panel 4: Job -->
+        <div id="jobPanel" class="fl-panel" style="display:@jobDisplay;">
+            <div class="fl-hero">
+                <div class="fl-hero-left">
+                    <span class="fl-pill"><span class="fl-pill-dot"></span><i class="bi bi-briefcase-fill"></i> <span class="wb-mode-upper">@brandTitle.ToUpper()</span> JOBS</span>
+                    <h1>Job</h1>
+                    <p>Browse available jobs posted by clients.</p>
+                </div>
+
+                <div class="fl-hero-art" aria-label="Interactive jobs graphic">
+                    <svg id="flJobSvg" class="fl-interactive-svg" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle id="flJobRing" cx="92" cy="60" r="46" stroke="#0878E8" stroke-width="2.2" stroke-dasharray="6 6" opacity="0.75" />
+                        <g id="flJobCase">
+                            <path d="M74 36V29C74 25.7 76.7 23 80 23H100C103.3 23 106 25.7 106 29V36" stroke="#FF9418" stroke-width="3.2" stroke-linecap="round" />
+                            <rect x="44" y="36" width="92" height="58" rx="12" fill="#071e3d" stroke="#FF9418" stroke-width="2.8" />
+                            <path d="M44 59H136" stroke="#0878E8" stroke-width="2.2" opacity="0.75" />
+                            <rect x="81" y="53" width="18" height="12" rx="4" fill="#FF6A00" />
+                        </g>
+                        <g id="flJobLens">
+                            <circle cx="128" cy="78" r="18" fill="rgba(7,30,61,0.88)" stroke="#34d399" stroke-width="3.2" />
+                            <circle cx="128" cy="78" r="8" fill="#0878E8" opacity="0.35" />
+                            <line x1="141" y1="91" x2="154" y2="104" stroke="#FF9418" stroke-width="5" stroke-linecap="round" />
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="fl-actions fl-one">
+                <a asp-controller="Job"
+                   asp-action="AllJob"
+                   asp-route-freelancerId="@(Model?.FreelancerID)"
+                   class="fl-select-card">
+                    <div class="fl-select-icon"><i class="bi bi-search"></i></div>
+                    <div>
+                        <strong style="display:block; font-size:1.15rem; font-weight:800; color:#fff;">Select</strong>
+                        <small style="color:#bfd0e6; font-size:0.86rem;">Browse and pick a job</small>
+                    </div>
+                    <span class="fl-select-arrow"><i class="bi bi-arrow-right"></i></span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Panel 5: My Profile -->
+        <div id="profilePanel" class="fl-panel" style="display:@profileDisplay;">
+            @if (Model != null)
+            {
+                <div class="fl-hero">
+                    <div class="fl-hero-left">
+                        <div class="pf-head-strip">
+                            <div class="pf-avatar">@initials</div>
+                            <div>
+                                <span class="fl-pill"><span class="fl-pill-dot"></span> MY PROFILE</span>
+                                <h1 style="margin:8px 0 2px;">@Model.FR_FirstName @Model.FR_LastName</h1>
+                            </div>
+                        </div>
+                        <p>@(string.IsNullOrEmpty(Model.Headline) ? "Your freelancer profile" : Model.Headline)</p>
+                        <div style="margin-top:14px;">
+                            <button type="button" id="btnOpenEditProfile" class="fl-btn-orange">
+                                <i class="bi bi-pencil-square"></i><span>Edit Profile</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="fl-hero-art" aria-label="Interactive profile graphic">
+                        <svg id="flProfileSvg" class="fl-interactive-svg" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle id="flProfRing" cx="92" cy="60" r="46" stroke="#FF9418" stroke-width="2.2" stroke-dasharray="6 6" opacity="0.68" />
+                            <g id="flProfCard">
+                                <rect x="40" y="26" width="102" height="68" rx="14" fill="#071e3d" stroke="#0878E8" stroke-width="2.5" />
+                                <rect x="92" y="45" width="36" height="7" rx="3.5" fill="#ffffff" opacity="0.88" />
+                                <rect x="92" y="60" width="26" height="6" rx="3" fill="#FF9418" opacity="0.9" />
+                                <rect x="54" y="77" width="74" height="6" rx="3" fill="#0878E8" opacity="0.55" />
+                            </g>
+                            <g id="flProfAvatar">
+                                <circle cx="70" cy="52" r="15" fill="#FF6A00" />
+                                <circle cx="70" cy="48" r="5" fill="#ffffff" />
+                                <path d="M61 61C62.5 56.5 66 55 70 55C74 55 77.5 56.5 79 61" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+                            </g>
+                            <g id="flProfBadge">
+                                <circle cx="138" cy="29" r="13" fill="#10b981" />
+                                <path d="M132 29L136.2 33L144 25" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="pf-grid">
+                    <div class="pf-attr-card"><div class="pf-attr-icon"><i class="bi bi-envelope-fill"></i></div><div><small>Email</small><span>@Model.FR_Email</span></div></div>
+                    <div class="pf-attr-card"><div class="pf-attr-icon"><i class="bi bi-stars"></i></div><div><small>Headline</small><span>@(string.IsNullOrEmpty(Model.Headline) ? "—" : Model.Headline)</span></div></div>
+                    <div class="pf-attr-card"><div class="pf-attr-icon"><i class="bi bi-geo-alt-fill"></i></div><div><small>Location</small><span>@(string.IsNullOrEmpty(Model.Location) ? "—" : Model.Location)</span></div></div>
+                    <div class="pf-attr-card"><div class="pf-attr-icon"><i class="bi bi-cash-stack"></i></div><div><small>Hourly Rate</small><span>@(Model.HourlyRate.HasValue ? "$" + Model.HourlyRate.Value.ToString("0.00") + " / hr" : "—")</span></div></div>
+                    <div class="pf-attr-card"><div class="pf-attr-icon"><i class="bi bi-award-fill"></i></div><div><small>Experience</small><span>@(Model.YearsOfExp.HasValue ? Model.YearsOfExp.Value + " years" : "—")</span></div></div>
+                    <div class="pf-attr-card"><div class="pf-attr-icon"><i class="bi bi-mortarboard-fill"></i></div><div><small>Education</small><span>@(string.IsNullOrEmpty(Model.Education) ? "—" : Model.Education)</span></div></div>
+                    <div class="pf-attr-card full"><div class="pf-attr-icon"><i class="bi bi-calendar-check-fill"></i></div><div><small>Member Since</small><span>@(Model.RegistrationDate.HasValue ? Model.RegistrationDate.Value.ToString("MMMM yyyy") : "—")</span></div></div>
+                    <div class="pf-attr-card full">
+                        <div class="pf-attr-icon"><i class="bi bi-github"></i></div>
+                        <div>
+                            <small>GitHub URL</small>
+                            @if (!string.IsNullOrWhiteSpace(ghHref))
+                            {
+                                <a href="@ghHref" target="_blank" rel="noopener noreferrer">@Model.GitHubURL</a>
+                            }
+                            else
+                            {
+                                <span>—</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="pf-attr-card full"><div class="pf-attr-icon"><i class="bi bi-card-text"></i></div><div><small>Bio</small><span>@(string.IsNullOrEmpty(Model.Bio) ? "—" : Model.Bio)</span></div></div>
+                </div>
+            }
+            else
+            {
+                <div class="fl-hero">
+                    <div class="fl-hero-left">
+                        <span class="fl-pill"><i class="bi bi-info-circle-fill"></i> NO PROFILE</span>
+                        <h1>No Freelancer Profile</h1>
+                        <p>Your account is not registered as a freelancer.</p>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Panel 6: Edit Profile -->
+        @if (Model != null)
+        {
+            <div id="profileEditPanel" class="fl-panel" style="display:@editDisplay;">
+                <div class="fl-hero">
+                    <div class="fl-hero-left">
+                        <span class="fl-pill"><span class="fl-pill-dot"></span><span>EDIT PROFILE</span></span>
+                        <h1>Edit Freelancer Profile</h1>
+                        <p>Update your personal details and rate.</p>
+                        <div style="margin-top:14px;">
+                            <button type="button" class="pfe-btn pfe-btn-ghost" data-back-profile="1">
+                                <i class="bi bi-arrow-left"></i><span>Back to Profile</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="fl-hero-art" aria-label="Interactive edit profile graphic">
+                        <svg id="pfeHeroSvg" class="fl-interactive-svg" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle id="pfeRing" cx="92" cy="60" r="46" stroke="#0878E8" stroke-width="2.2" stroke-dasharray="6 6" opacity="0.76" />
+                            <g id="pfeCardArt">
+                                <rect x="38" y="26" width="96" height="68" rx="14" fill="#071e3d" stroke="#0878E8" stroke-width="2.5" />
+                                <circle cx="64" cy="52" r="13" fill="#FF6A00" />
+                                <circle cx="64" cy="49" r="4.5" fill="#fff" />
+                                <path d="M56 60C57.5 56 60.5 54.5 64 54.5C67.5 54.5 70.5 56 72 60" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+                                <rect x="86" y="45" width="34" height="6.5" rx="3.2" fill="#fff" opacity="0.88" />
+                                <rect x="86" y="59" width="24" height="6" rx="3" fill="#FF9418" />
+                                <rect x="52" y="77" width="66" height="5.5" rx="2.7" fill="#34d399" opacity="0.75" />
+                            </g>
+                            <g id="pfePencil">
+                                <path d="M118 78L142 54L151 63L127 87L115 90L118 78Z" fill="#FF9418" stroke="#071e3d" stroke-width="2" stroke-linejoin="round" />
+                                <path d="M142 54L147 49L156 58L151 63Z" fill="#34d399" />
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="pfe-layout">
+                    <div class="pfe-card">
+                        <div class="pfe-card-head">
+                            <h3><i class="bi bi-pencil-square"></i> Profile Information</h3>
+                        </div>
+
+                        <form asp-controller="Freelancer" asp-action="Edit" method="post">
+                            <input type="hidden" asp-for="FreelancerID" />
+                            <input type="hidden" asp-for="RegistrationDate" />
+
+                            <div asp-validation-summary="All" class="pfe-validation"></div>
+
+                            <div class="pfe-row-2">
+                                <div class="pfe-field">
+                                    <label asp-for="FR_FirstName" class="pfe-label">First Name <span class="pfe-req">*</span></label>
+                                    <div class="pfe-wrap"><i class="bi bi-person-fill pfe-icon"></i><input asp-for="FR_FirstName" class="pfe-input" required /></div>
+                                    <span asp-validation-for="FR_FirstName" class="pfe-err"></span>
+                                </div>
+                                <div class="pfe-field">
+                                    <label asp-for="FR_LastName" class="pfe-label">Last Name <span class="pfe-req">*</span></label>
+                                    <div class="pfe-wrap"><i class="bi bi-person-fill pfe-icon"></i><input asp-for="FR_LastName" class="pfe-input" required /></div>
+                                    <span asp-validation-for="FR_LastName" class="pfe-err"></span>
+                                </div>
+                            </div>
+
+                            <div class="pfe-field">
+                                <label asp-for="FR_Email" class="pfe-label">Email <span class="pfe-req">*</span></label>
+                                <div class="pfe-wrap"><i class="bi bi-envelope-fill pfe-icon"></i><input asp-for="FR_Email" type="email" class="pfe-input" required /></div>
+                                <span asp-validation-for="FR_Email" class="pfe-err"></span>
+                            </div>
+
+                            <div class="pfe-field">
+                                <label asp-for="Headline" class="pfe-label">Headline</label>
+                                <div class="pfe-wrap"><i class="bi bi-stars pfe-icon"></i><input asp-for="Headline" class="pfe-input" placeholder="e.g. ASP.NET Developer" /></div>
+                            </div>
+
+                            <div class="pfe-row-2">
+                                <div class="pfe-field">
+                                    <label asp-for="Location" class="pfe-label">Location</label>
+                                    <div class="pfe-wrap"><i class="bi bi-geo-alt-fill pfe-icon"></i><input asp-for="Location" class="pfe-input" placeholder="e.g. Cairo, Egypt" /></div>
+                                </div>
+                                <div class="pfe-field">
+                                    <label asp-for="Education" class="pfe-label">Education</label>
+                                    <div class="pfe-wrap"><i class="bi bi-mortarboard-fill pfe-icon"></i><input asp-for="Education" class="pfe-input" placeholder="e.g. B.Sc. CS" /></div>
+                                </div>
+                            </div>
+
+                            <div class="pfe-row-2">
+                                <div class="pfe-field">
+                                    <label asp-for="HourlyRate" class="pfe-label">Hourly Rate ($/hr)</label>
+                                    <div class="pfe-wrap"><i class="bi bi-cash-stack pfe-icon"></i><input asp-for="HourlyRate" type="number" step="0.01" min="0" class="pfe-input" placeholder="25.00" /></div>
+                                </div>
+                                <div class="pfe-field">
+                                    <label asp-for="YearsOfExp" class="pfe-label">Experience (Years)</label>
+                                    <div class="pfe-wrap"><i class="bi bi-award-fill pfe-icon"></i><input asp-for="YearsOfExp" type="number" step="1" min="0" class="pfe-input" placeholder="3" /></div>
+                                </div>
+                            </div>
+
+                            <div class="pfe-field">
+                                <label asp-for="GitHubURL" class="pfe-label">GitHub URL</label>
+                                <div class="pfe-wrap"><i class="bi bi-github pfe-icon"></i><input asp-for="GitHubURL" type="text" class="pfe-input" placeholder="https://github.com/username" /></div>
+                            </div>
+
+                            <div class="pfe-field">
+                                <label asp-for="Bio" class="pfe-label">Bio</label>
+                                <div class="pfe-wrap"><i class="bi bi-card-text pfe-icon top"></i><textarea asp-for="Bio" rows="3" class="pfe-textarea" placeholder="Short summary..."></textarea></div>
+                            </div>
+
+                            <div class="pfe-actions">
+                                <button type="submit" class="pfe-btn pfe-btn-orange"><i class="bi bi-check2-circle"></i><span>Save Changes</span></button>
+                                <button type="button" class="pfe-btn pfe-btn-ghost" data-back-profile="1"><i class="bi bi-x-lg"></i><span>Cancel</span></button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <aside class="pfe-card pfe-preview">
+                        <div class="pfe-card-head">
+                            <h3><i class="bi bi-eye-fill"></i> Live Preview</h3>
+                        </div>
+
+                        <div class="pfe-stage">
+                            <div class="pfe-pv-head">
+                                <div id="pvAvatar" class="pfe-pv-avatar">@initials</div>
+                                <div>
+                                    <h4 id="pvFullName" style="margin:0; font-weight:800; color:#fff; font-size:1.1rem;">@Model.FR_FirstName @Model.FR_LastName</h4>
+                                    <small id="pvHeadline" style="color:#ffb27a; font-weight:600;">@(string.IsNullOrEmpty(Model.Headline) ? "Headline" : Model.Headline)</small>
+                                </div>
+                            </div>
+
+                            <div class="pfe-pv-chips">
+                                <span class="pfe-pv-chip orange"><i class="bi bi-cash-stack"></i> <span id="pvRate">@(Model.HourlyRate.HasValue ? "$" + Model.HourlyRate.Value.ToString("0.00") + " / hr" : "Rate TBD")</span></span>
+                                <span class="pfe-pv-chip"><i class="bi bi-award-fill"></i> <span id="pvExp">@(Model.YearsOfExp.HasValue ? Model.YearsOfExp.Value + " yrs exp" : "0 yrs exp")</span></span>
+                                <span class="pfe-pv-chip"><i class="bi bi-geo-alt-fill"></i> <span id="pvLoc">@(string.IsNullOrEmpty(Model.Location) ? "Location" : Model.Location)</span></span>
+                            </div>
+
+                            <p id="pvBio" class="pfe-pv-bio">@(string.IsNullOrEmpty(Model.Bio) ? "Your bio will appear here..." : Model.Bio)</p>
+
+                            <div class="pfe-pv-meta"><i class="bi bi-envelope-fill"></i> <span id="pvEmail">@Model.FR_Email</span></div>
+                            <div class="pfe-pv-meta"><i class="bi bi-mortarboard-fill"></i> <span id="pvEdu">@(string.IsNullOrEmpty(Model.Education) ? "—" : Model.Education)</span></div>
+                            <div class="pfe-pv-meta"><i class="bi bi-github"></i> <span id="pvGh">@(string.IsNullOrEmpty(Model.GitHubURL) ? "—" : Model.GitHubURL)</span></div>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+        }
+
+        <!-- Panel 7: Client Post Job -->
+        <div id="postJobPanel" class="fl-panel" style="display:@postJobDisplay;">
+            <div class="fl-hero">
+                <div class="fl-hero-left">
+                    <span class="fl-pill"><span class="fl-pill-dot"></span><i class="bi bi-megaphone-fill"></i> POST JOB</span>
+                    <h1>Your Posted Jobs</h1>
+                    <p>Every job you publish immediately appears for freelancers in Job List and Proposal Select.</p>
+                    <div class="fl-hero-btns">
+                        <a asp-controller="Job" asp-action="Add" class="pfe-btn pfe-btn-orange">
+                            <i class="bi bi-plus-circle-fill"></i><span>Post New Job</span>
+                        </a>
+                        <a asp-controller="Job" asp-action="AllJob" class="pfe-btn pfe-btn-blue">
+                            <i class="bi bi-list-ul"></i><span>All Jobs</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="fl-hero-art" aria-label="Interactive post job graphic">
+                    <svg id="entArt_PostJob" class="fl-interactive-svg" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle id="entPost_ring" cx="92" cy="60" r="46" stroke="#0878E8" stroke-width="2.2" stroke-dasharray="6 6" opacity="0.72" />
+                        <g id="entPost_horn">
+                            <path d="M58 66L63 88H74L68 66Z" fill="#FF6A00" />
+                            <path d="M50 53H68L108 32V88L68 67H50C46.7 67 44 64.3 44 60C44 55.7 46.7 53 50 53Z" fill="#071e3d" stroke="#FF9418" stroke-width="2.8" stroke-linejoin="round" />
+                            <rect x="104" y="30" width="8" height="60" rx="4" fill="#FF6A00" />
+                        </g>
+                        <g id="entPost_waves">
+                            <path class="fl-post-wave" d="M122 45C130 53 130 67 122 75" stroke="#34d399" stroke-width="3.6" stroke-linecap="round" />
+                            <path class="fl-post-wave d2" d="M134 34C148 48 148 72 134 86" stroke="#0878E8" stroke-width="3.6" stroke-linecap="round" />
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            @if (clientJobs.Any())
+            {
+                <div class="cj-list">
+                    @foreach (var j in clientJobs)
+                    {
+                        <div class="cj-card">
+                            <div>
+                                <h4>@j.JobTitle</h4>
+                                <div class="cj-meta">
+                                    <span><i class="bi bi-cash-stack"></i> @(j.JobBudget.HasValue ? "$" + j.JobBudget.Value.ToString("0.##") : "TBD")</span>
+                                    <span><i class="bi bi-briefcase"></i> @(string.IsNullOrEmpty(j.JobType) ? "General" : j.JobType)</span>
+                                    <span><i class="bi bi-calendar"></i> @(j.JobDeadline.HasValue ? j.JobDeadline.Value.ToString("yyyy-MM-dd") : "No deadline")</span>
+                                    <span style="color:#6ee7b7;"><i class="bi bi-send-fill"></i> @j.Proposals.Count Proposals</span>
+                                </div>
+                            </div>
+                            <div class="cj-actions">
+                                <a asp-controller="Job" asp-action="Details" asp-route-id="@j.Job_ID" class="pfe-btn pfe-btn-blue" style="padding:7px 12px;font-size:.8rem;">Details</a>
+                                <a asp-controller="Job" asp-action="Edit" asp-route-id="@j.Job_ID" class="pfe-btn pfe-btn-ghost" style="padding:7px 12px;font-size:.8rem;">Edit</a>
+                                <a asp-controller="Job" asp-action="Remove" asp-route-id="@j.Job_ID" onclick="return confirm('Delete this job?');" class="pfe-btn-danger-sm" title="Remove"><i class="bi bi-trash3"></i></a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="pfe-card">
+                    <p style="margin:0;color:#bfd0e6;">You haven't posted any jobs yet. Click <strong>Post New Job</strong> above to publish your first job.</p>
+                </div>
+            }
+        </div>
+
+        <!-- Panel 8: Client Profile -->
+        <div id="clientProfilePanel" class="fl-panel" style="display:@clientProfileDisplay;">
+            @if (currentClient != null)
+            {
+                <div class="fl-hero">
+                    <div class="fl-hero-left">
+                        <div class="pf-head-strip">
+                            <div class="pf-avatar">@clientInitials</div>
+                            <div>
+                                <span class="fl-pill"><span class="fl-pill-dot"></span> CLIENT PROFILE</span>
+                                <h1 style="margin:8px 0 2px;">@currentClient.C_FirstName @currentClient.C_LastName</h1>
+                            </div>
+                        </div>
+                        <p>@(string.IsNullOrEmpty(currentClient.CompanyName) ? "Your client account profile" : currentClient.CompanyName)</p>
+                        <div style="margin-top:14px;">
+                            <button type="button" id="btnOpenEditClient" class="fl-btn-orange">
+                                <i class="bi bi-pencil-square"></i><span>Edit Profile</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="fl-hero-art" aria-label="Interactive client profile graphic">
+                        <svg id="entArt_ClientProfile" class="fl-interactive-svg" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle id="entClient_ring" cx="92" cy="60" r="46" stroke="#0878E8" stroke-width="2.2" stroke-dasharray="6 6" opacity="0.75" />
+                            <g id="entClient_bldg">
+                                <rect x="46" y="24" width="54" height="78" rx="9" fill="#071e3d" stroke="#0878E8" stroke-width="2.5" />
+                                <rect x="95" y="48" width="34" height="54" rx="7" fill="#0B2D59" stroke="#FF9418" stroke-width="2.3" />
+                                <rect x="57" y="36" width="12" height="10" rx="2.5" fill="#FF9418" />
+                                <rect x="76" y="36" width="12" height="10" rx="2.5" fill="#6cb8ff" />
+                                <rect x="57" y="54" width="12" height="10" rx="2.5" fill="#34d399" />
+                                <rect x="76" y="54" width="12" height="10" rx="2.5" fill="#FF9418" />
+                                <rect x="57" y="72" width="12" height="10" rx="2.5" fill="#6cb8ff" />
+                                <rect x="76" y="72" width="12" height="10" rx="2.5" fill="#34d399" />
+                                <rect x="106" y="60" width="12" height="9" rx="2" fill="#FF9418" opacity="0.9" />
+                                <rect x="106" y="76" width="12" height="9" rx="2" fill="#6cb8ff" opacity="0.85" />
+                            </g>
+                            <g id="entClient_badge">
+                                <circle cx="132" cy="30" r="14" fill="#10b981" stroke="#071e3d" stroke-width="2.2" />
+                                <path d="M125.5 30L130 34.5L139 25.5" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="pf-grid">
+                    <div class="pf-attr-card"><div class="pf-attr-icon"><i class="bi bi-envelope-fill"></i></div><div><small>Email</small><span>@currentClient.ClntEmail</span></div></div>
+                    <div class="pf-attr-card"><div class="pf-attr-icon"><i class="bi bi-building-fill"></i></div><div><small>Company</small><span>@(string.IsNullOrEmpty(currentClient.CompanyName) ? "—" : currentClient.CompanyName)</span></div></div>
+                    <div class="pf-attr-card"><div class="pf-attr-icon"><i class="bi bi-patch-check-fill"></i></div><div><small>Verified</small><span>@(currentClient.Verified ? "Verified" : "Not Verified")</span></div></div>
+                    <div class="pf-attr-card"><div class="pf-attr-icon"><i class="bi bi-megaphone-fill"></i></div><div><small>Posted Jobs</small><span>@clientJobs.Count</span></div></div>
+                    <div class="pf-attr-card full">
+                        <div class="pf-attr-icon"><i class="bi bi-geo-alt-fill"></i></div>
+                        <div style="width:100%;">
+                            <small>Company Addresses</small>
+                            @if (currentClient.Client_Addresses.Any())
+                            {
+                                <div style="display:flex;flex-direction:column;gap:6px;margin:6px 0 10px;">
+                                    @foreach (var addr in currentClient.Client_Addresses)
+                                    {
+                                        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#071e3d;padding:7px 10px;border-radius:9px;">
+                                            <span>@addr.AddressCompany</span>
+                                            <form asp-controller="Client" asp-action="RemoveAddress" method="post" style="margin:0;">
+                                                <input type="hidden" name="clientId" value="@currentClient.ClientID" />
+                                                <input type="hidden" name="address" value="@addr.AddressCompany" />
+                                                <input type="hidden" name="returnToDashboard" value="true" />
+                                                <button type="submit" class="pfe-btn-danger-sm" title="Remove"><i class="bi bi-trash3"></i></button>
+                                            </form>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <span style="display:block;margin-bottom:8px;color:#9fb0c7;">No addresses added yet.</span>
+                            }
+
+                            <form asp-controller="Client" asp-action="AddAddress" method="post" style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <input type="hidden" name="clientId" value="@currentClient.ClientID" />
+                                <input type="hidden" name="returnToDashboard" value="true" />
+                                <input type="text" name="address" class="pfe-input no-icon" style="flex:1;min-width:180px;" placeholder="Add new address..." required />
+                                <button type="submit" class="pfe-btn pfe-btn-blue" style="padding:8px 14px;"><i class="bi bi-plus-lg"></i><span>Add</span></button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="fl-hero">
+                    <div class="fl-hero-left">
+                        <span class="fl-pill"><i class="bi bi-info-circle-fill"></i> NO PROFILE</span>
+                        <h1>No Client Profile</h1>
+                        <p>Your account is not registered as a client.</p>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Panel 9: Edit Client Profile -->
+        @if (currentClient != null)
+        {
+            <div id="clientProfileEditPanel" class="fl-panel" style="display:@clientEditDisplay;">
+                <div class="fl-hero">
+                    <div class="fl-hero-left">
+                        <span class="fl-pill"><span class="fl-pill-dot"></span> EDIT CLIENT PROFILE</span>
+                        <h1>Edit Client Profile</h1>
+                        <p>Update your personal and company details.</p>
+                        <div style="margin-top:14px;">
+                            <button type="button" class="pfe-btn pfe-btn-ghost" data-back-client-profile="1">
+                                <i class="bi bi-arrow-left"></i><span>Back to Profile</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="fl-hero-art" aria-label="Interactive edit client profile graphic">
+                        <svg id="cpeHeroSvg" class="fl-interactive-svg" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle id="cpeRing" cx="92" cy="60" r="46" stroke="#0878E8" stroke-width="2.2" stroke-dasharray="6 6" opacity="0.76" />
+                            <g id="cpeBldgArt">
+                                <rect x="38" y="24" width="96" height="72" rx="14" fill="#071e3d" stroke="#0878E8" stroke-width="2.5" />
+                                <rect x="50" y="37" width="30" height="44" rx="5" fill="#0B2D59" stroke="#FF9418" stroke-width="2" />
+                                <rect x="56" y="44" width="7" height="6" rx="1.5" fill="#FF9418" />
+                                <rect x="67" y="44" width="7" height="6" rx="1.5" fill="#6cb8ff" />
+                                <rect x="56" y="55" width="7" height="6" rx="1.5" fill="#34d399" />
+                                <rect x="67" y="55" width="7" height="6" rx="1.5" fill="#FF9418" />
+                                <rect x="56" y="66" width="7" height="6" rx="1.5" fill="#6cb8ff" />
+                                <rect x="67" y="66" width="7" height="6" rx="1.5" fill="#34d399" />
+                                <rect x="89" y="43" width="33" height="6.5" rx="3.2" fill="#fff" opacity="0.88" />
+                                <rect x="89" y="57" width="24" height="6" rx="3" fill="#FF9418" />
+                                <rect x="89" y="71" width="30" height="5.5" rx="2.7" fill="#34d399" opacity="0.78" />
+                            </g>
+                            <g id="cpePencil">
+                                <path d="M118 78L142 54L151 63L127 87L115 90L118 78Z" fill="#FF9418" stroke="#071e3d" stroke-width="2" stroke-linejoin="round" />
+                                <path d="M142 54L147 49L156 58L151 63Z" fill="#34d399" />
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="pfe-layout">
+                    <div class="pfe-card">
+                        <div class="pfe-card-head">
+                            <h3><i class="bi bi-pencil-square"></i> Client Information</h3>
+                        </div>
+                        <form asp-controller="Client" asp-action="Edit" method="post">
+                            <input type="hidden" name="ClientID" value="@currentClient.ClientID" />
+                            <div class="pfe-row-2">
+                                <div class="pfe-field">
+                                    <label class="pfe-label" for="C_FirstName">First Name <span class="pfe-req">*</span></label>
+                                    <div class="pfe-wrap"><i class="bi bi-person-fill pfe-icon"></i><input id="C_FirstName" name="C_FirstName" value="@currentClient.C_FirstName" class="pfe-input" required /></div>
+                                </div>
+                                <div class="pfe-field">
+                                    <label class="pfe-label" for="C_LastName">Last Name <span class="pfe-req">*</span></label>
+                                    <div class="pfe-wrap"><i class="bi bi-person-fill pfe-icon"></i><input id="C_LastName" name="C_LastName" value="@currentClient.C_LastName" class="pfe-input" required /></div>
+                                </div>
+                            </div>
+                            <div class="pfe-field">
+                                <label class="pfe-label" for="ClntEmail">Email <span class="pfe-req">*</span></label>
+                                <div class="pfe-wrap"><i class="bi bi-envelope-fill pfe-icon"></i><input id="ClntEmail" name="ClntEmail" type="email" value="@currentClient.ClntEmail" class="pfe-input" required /></div>
+                            </div>
+                            <div class="pfe-field">
+                                <label class="pfe-label" for="CompanyName">Company Name</label>
+                                <div class="pfe-wrap"><i class="bi bi-building-fill pfe-icon"></i><input id="CompanyName" name="CompanyName" value="@currentClient.CompanyName" class="pfe-input" placeholder="e.g. Acme Studio" /></div>
+                            </div>
+                            <div class="pfe-actions">
+                                <button type="submit" class="pfe-btn pfe-btn-orange"><i class="bi bi-check2-circle"></i><span>Save Changes</span></button>
+                                <button type="button" class="pfe-btn pfe-btn-ghost" data-back-client-profile="1"><i class="bi bi-x-lg"></i><span>Cancel</span></button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <aside class="pfe-card pfe-preview">
+                        <div class="pfe-card-head">
+                            <h3><i class="bi bi-eye-fill"></i> Live Preview</h3>
+                        </div>
+                        <div class="pfe-stage">
+                            <div class="pfe-pv-head">
+                                <div id="pvClAvatar" class="pfe-pv-avatar">@clientInitials</div>
+                                <div>
+                                    <h4 id="pvClFullName" style="margin:0;font-weight:800;color:#fff;font-size:1.1rem;">@currentClient.C_FirstName @currentClient.C_LastName</h4>
+                                    <small id="pvClCompany" style="color:#ffb27a;font-weight:600;">@(string.IsNullOrEmpty(currentClient.CompanyName) ? "Company Name" : currentClient.CompanyName)</small>
+                                </div>
+                            </div>
+                            <div class="pfe-pv-meta"><i class="bi bi-envelope-fill"></i> <span id="pvClEmail">@currentClient.ClntEmail</span></div>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+        }
+    </main>
+</div>
+
+<script>
+    (function () {
+        var isBothRole = @Json.Serialize(isBothRole);
+        var currentBothMode = @Json.Serialize(activeBothMode);
+        var hasExplicitModeOrEntity = @Json.Serialize(hasExplicitModeOrEntity);
+        var hasFreelancerModel = @Json.Serialize(Model != null);
+        var BOTH_MODE_KEY = 'wb_both_dash_mode';
+
+        function safeUrl(raw) {
+            if (!raw) return '';
+            var trimmed = String(raw).trim();
+            if (!trimmed) return '';
+            if (/^https?:\/\//i.test(trimmed)) return trimmed;
+            if (/^(javascript|data|vbscript):/i.test(trimmed)) return '';
+            return 'https://' + trimmed;
+        }
+
+        function splitLines(text) {
+            if (!text) return [];
+            return String(text).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+        }
+
+        function showToast(el, msg) {
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.add('show');
+            setTimeout(function () { el.classList.remove('show'); }, 2400);
+        }
+
+        function copyText(text, onDone) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(onDone, function () { fallbackCopy(text, onDone); });
+            } else {
+                fallbackCopy(text, onDone);
+            }
+        }
+
+        function fallbackCopy(text, onDone) {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (err) { }
+            document.body.removeChild(ta);
+            if (onDone) onDone();
+        }
+
+        function readJson(key) {
+            try {
+                var raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function writeJson(key, value) {
+            try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { }
+        }
+
+        function fillTextList(ulEl, lines, fallback) {
+            if (!ulEl) return;
+            ulEl.innerHTML = '';
+            if (!lines.length) {
+                var li = document.createElement('li');
+                li.textContent = fallback;
+                ulEl.appendChild(li);
+                return;
+            }
+            lines.forEach(function (line) {
+                var li = document.createElement('li');
+                li.textContent = line;
+                ulEl.appendChild(li);
+            });
+        }
+
+        // 1. Live Profile Preview (Freelancer)
+        var pfFirst = document.getElementById('FR_FirstName');
+        var pfLast = document.getElementById('FR_LastName');
+        var pfEmail = document.getElementById('FR_Email');
+        var pfHeadline = document.getElementById('Headline');
+        var pfLoc = document.getElementById('Location');
+        var pfEdu = document.getElementById('Education');
+        var pfRate = document.getElementById('HourlyRate');
+        var pfExp = document.getElementById('YearsOfExp');
+        var pfGh = document.getElementById('GitHubURL');
+        var pfBio = document.getElementById('Bio');
+
+        function fVal(el) { return (el && el.value) ? String(el.value).trim() : ''; }
+
+        function updateEditPreview() {
+            var pvFull = document.getElementById('pvFullName');
+            if (!pvFull) return;
+            var fn = fVal(pfFirst), ln = fVal(pfLast);
+            var rateRaw = fVal(pfRate), rateNum = Number(rateRaw);
+
+            pvFull.textContent = (fn + ' ' + ln).trim() || 'Freelancer Name';
+            document.getElementById('pvAvatar').textContent = ((fn[0] || '') + (ln[0] || '')).toUpperCase() || 'WB';
+            document.getElementById('pvHeadline').textContent = fVal(pfHeadline) || 'Headline';
+            document.getElementById('pvRate').textContent = (rateRaw && !isNaN(rateNum)) ? '$' + rateNum.toFixed(2) + ' / hr' : 'Rate TBD';
+            document.getElementById('pvExp').textContent = fVal(pfExp) ? fVal(pfExp) + ' yrs exp' : '0 yrs exp';
+            document.getElementById('pvLoc').textContent = fVal(pfLoc) || 'Location';
+            document.getElementById('pvBio').textContent = fVal(pfBio) || 'Your bio will appear here...';
+            document.getElementById('pvEmail').textContent = fVal(pfEmail) || '—';
+            document.getElementById('pvEdu').textContent = fVal(pfEdu) || '—';
+            document.getElementById('pvGh').textContent = fVal(pfGh) || '—';
+        }
+
+        [pfFirst, pfLast, pfEmail, pfHeadline, pfLoc, pfEdu, pfRate, pfExp, pfGh, pfBio].forEach(function (el) {
+            if (el) el.addEventListener('input', updateEditPreview);
+        });
+        updateEditPreview();
+
+        // Client Live Preview
+        var clFirst = document.getElementById('C_FirstName');
+        var clLast = document.getElementById('C_LastName');
+        var clEmail = document.getElementById('ClntEmail');
+        var clCompany = document.getElementById('CompanyName');
+        function updateClientPreview() {
+            var pv = document.getElementById('pvClFullName');
+            if (!pv) return;
+            var fn = (clFirst && clFirst.value.trim()) || '';
+            var ln = (clLast && clLast.value.trim()) || '';
+            pv.textContent = (fn + ' ' + ln).trim() || 'Client Name';
+            document.getElementById('pvClAvatar').textContent = ((fn[0] || '') + (ln[0] || '')).toUpperCase() || 'CL';
+            document.getElementById('pvClEmail').textContent = (clEmail && clEmail.value.trim()) || '—';
+            document.getElementById('pvClCompany').textContent = (clCompany && clCompany.value.trim()) || 'Company Name';
+        }
+        [clFirst, clLast, clEmail, clCompany].forEach(function (el) {
+            if (el) el.addEventListener('input', updateClientPreview);
+        });
+        updateClientPreview();
+
+        // 2. Sidebar, Both Switch & Panel Switching
+        var allSideItems = Array.prototype.slice.call(document.querySelectorAll('.fl-side-btn'));
+        var buttons = Array.prototype.slice.call(document.querySelectorAll('button.fl-side-btn'));
+        var entityPanel = document.getElementById('entityPanel');
+        var jobPanel = document.getElementById('jobPanel');
+        var proposalPanel = document.getElementById('proposalPanel');
+        var projectPanel = document.getElementById('projectPanel');
+        var profilePanel = document.getElementById('profilePanel');
+        var profileEditPanel = document.getElementById('profileEditPanel');
+        var postJobPanel = document.getElementById('postJobPanel');
+        var clientProfilePanel = document.getElementById('clientProfilePanel');
+        var clientProfileEditPanel = document.getElementById('clientProfileEditPanel');
+        var shouldStartInClientEdit = @openClientEditJs;
+        var shouldStartInEdit = @openEditJs;
+        var entArtSvgs = Array.prototype.slice.call(document.querySelectorAll('.ent-art-svg'));
+
+        function buildQueryUrl(entityKey, extraMode) {
+            var q = '?entity=' + encodeURIComponent(entityKey);
+            if (extraMode) q += '&mode=' + encodeURIComponent(extraMode);
+            if (isBothRole) q += '&viewMode=' + encodeURIComponent(currentBothMode);
+            return q;
+        }
+
+        function hideAllPanels() {
+            [entityPanel, jobPanel, proposalPanel, projectPanel, postJobPanel, clientProfilePanel, clientProfileEditPanel, profilePanel, profileEditPanel].forEach(function (p) {
+                if (p) {
+                    p.style.display = 'none';
+                    p.classList.remove('wb-switch-anim');
+                }
+            });
+        }
+
+        function playPanelSwapAnim(panel) {
+            if (!panel) return;
+            panel.classList.remove('wb-switch-anim');
+            void panel.offsetWidth;
+            panel.classList.add('wb-switch-anim');
+        }
+
+        function showEntityArt(key) {
+            var matched = false;
+            entArtSvgs.forEach(function (svgEl) {
+                var isTarget = svgEl.getAttribute('data-ent-art') === key;
+                svgEl.style.display = isTarget ? 'block' : 'none';
+                if (isTarget) matched = true;
+            });
+            if (!matched && entArtSvgs.length) entArtSvgs[0].style.display = 'block';
+        }
+
+        function select(btn, showEdit, animateSwap) {
+            if (!btn) return;
+            buttons.forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            hideAllPanels();
+
+            var key = btn.getAttribute('data-key') || '';
+            var shownPanel = null;
+
+            if (key === 'Profile') {
+                if (showEdit && profileEditPanel) {
+                    profileEditPanel.style.display = 'block';
+                    shownPanel = profileEditPanel;
+                    updateEditPreview();
+                    history.replaceState(null, '', buildQueryUrl('Profile', 'edit'));
+                } else if (profilePanel) {
+                    profilePanel.style.display = 'block';
+                    shownPanel = profilePanel;
+                    history.replaceState(null, '', buildQueryUrl('Profile'));
+                }
+            } else if (key === 'Job') {
+                if (jobPanel) {
+                    jobPanel.style.display = 'block';
+                    shownPanel = jobPanel;
+                }
+                history.replaceState(null, '', buildQueryUrl('Job'));
+            } else if (key === 'Proposal') {
+                if (proposalPanel) {
+                    proposalPanel.style.display = 'block';
+                    shownPanel = proposalPanel;
+                }
+                history.replaceState(null, '', buildQueryUrl('Proposal'));
+            } else if (key === 'Project') {
+                if (projectPanel) {
+                    projectPanel.style.display = 'block';
+                    shownPanel = projectPanel;
+                }
+                history.replaceState(null, '', buildQueryUrl('Project'));
+            } else if (key === 'PostJob') {
+                if (postJobPanel) {
+                    postJobPanel.style.display = 'block';
+                    shownPanel = postJobPanel;
+                }
+                history.replaceState(null, '', buildQueryUrl('PostJob'));
+            } else if (key === 'ClientProfile') {
+                if (shouldStartInClientEdit && clientProfileEditPanel) {
+                    shouldStartInClientEdit = false;
+                    clientProfileEditPanel.style.display = 'block';
+                    shownPanel = clientProfileEditPanel;
+                    updateClientPreview();
+                    history.replaceState(null, '', buildQueryUrl('ClientProfile', 'edit'));
+                } else if (clientProfilePanel) {
+                    clientProfilePanel.style.display = 'block';
+                    shownPanel = clientProfilePanel;
+                    history.replaceState(null, '', buildQueryUrl('ClientProfile'));
+                }
+            } else {
+                if (entityPanel) {
+                    entityPanel.style.display = 'block';
+                    shownPanel = entityPanel;
+                }
+                showEntityArt(key);
+                document.getElementById('flTitle').textContent = key;
+                document.getElementById('flIcon').className = 'bi ' + (btn.getAttribute('data-icon') || '');
+
+                var allUrl = btn.getAttribute('data-all') || '#';
+                document.getElementById('aAll').setAttribute('href', allUrl);
+                document.getElementById('aAdd').setAttribute('href', btn.getAttribute('data-add') || '#');
+                document.getElementById('aDetails').setAttribute('href', allUrl);
+                document.getElementById('aEdit').setAttribute('href', allUrl);
+                document.getElementById('aRemove').setAttribute('href', allUrl);
+                history.replaceState(null, '', buildQueryUrl(key));
+            }
+
+            if (animateSwap && shownPanel) playPanelSwapAnim(shownPanel);
+        }
+
+        function findBtnByKey(key) {
+            return buttons.find(function (b) { return b.getAttribute('data-key') === key; }) || null;
+        }
+
+        function findDefaultBtnForMode(mode) {
+            if (mode === 'Client') {
+                return findBtnByKey('PostJob') || findBtnByKey('ClientProfile') || buttons.find(function (b) { return !b.classList.contains('wb-mode-hidden'); });
+            }
+            return (hasFreelancerModel && findBtnByKey('Profile')) || findBtnByKey('Job') || buttons.find(function (b) { return !b.classList.contains('wb-mode-hidden'); });
+        }
+
+        function applyBothMode(mode, opts) {
+            if (!isBothRole) return;
+            opts = opts || {};
+            var normalized = (mode === 'Client') ? 'Client' : 'Freelancer';
+            var isClient = normalized === 'Client';
+            currentBothMode = normalized;
+
+            if (!opts.skipSave) {
+                try { localStorage.setItem(BOTH_MODE_KEY, normalized); } catch (err) { }
+            }
+
+            // Update segmented switch in sidebar
+            var sw = document.getElementById('wbRoleSwitch');
+            if (sw) {
+                sw.classList.toggle('is-client', isClient);
+                sw.querySelectorAll('[data-switch-mode]').forEach(function (opt) {
+                    var on = opt.getAttribute('data-switch-mode') === normalized;
+                    opt.classList.toggle('active', on);
+                    opt.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+            }
+
+            // Update quick switch toolbar
+            var tb = document.getElementById('wbDashToolbar');
+            var stText = document.getElementById('wbDashStateText');
+            var qBtn = document.getElementById('wbQuickSwitchBtn');
+            var qLabel = document.getElementById('wbQuickSwitchLabel');
+            if (tb) tb.classList.toggle('is-client', isClient);
+            if (stText) stText.textContent = isClient ? 'Client Dashboard' : 'Freelancer Dashboard';
+            if (qBtn) {
+                qBtn.classList.toggle('is-client', isClient);
+                if (opts.animate) qBtn.classList.toggle('is-flipped');
+            }
+            if (qLabel) qLabel.textContent = isClient ? 'Switch to Freelancer' : 'Switch to Client';
+
+            // Update brand & pill labels
+            var brandIconEl = document.getElementById('wbBrandIcon');
+            var brandTitleEl = document.getElementById('wbBrandTitle');
+            if (brandIconEl) brandIconEl.className = 'bi ' + (isClient ? 'bi-building' : 'bi-laptop');
+            if (brandTitleEl) brandTitleEl.textContent = normalized;
+
+            document.querySelectorAll('.wb-mode-upper').forEach(function (el) {
+                el.textContent = normalized.toUpperCase();
+            });
+
+            // Swap floating background doodles to match dashboard mode
+            var d2 = document.getElementById('wbDoodle2Icon');
+            var d4 = document.getElementById('wbDoodle4Icon');
+            if (d2) d2.className = 'bi ' + (isClient ? 'bi-megaphone-fill' : 'bi-lightning-charge-fill');
+            if (d4) d4.className = 'bi ' + (isClient ? 'bi-building-fill' : 'bi-person-badge-fill');
+
+            // Filter sidebar items
+            allSideItems.forEach(function (item) {
+                var itemFor = item.getAttribute('data-for') || 'Both';
+                var visible = (itemFor === 'Both' || itemFor === normalized);
+                item.classList.toggle('wb-mode-hidden', !visible);
+            });
+
+            // Choose active tab
+            if (opts.forceDefaultTab) {
+                select(findDefaultBtnForMode(normalized), false, !!opts.animate);
+            } else {
+                var activeBtn = document.querySelector('button.fl-side-btn.active');
+                if (!activeBtn || activeBtn.classList.contains('wb-mode-hidden')) {
+                    activeBtn = findDefaultBtnForMode(normalized);
+                }
+                select(activeBtn, shouldStartInEdit, !!opts.animate);
+            }
+        }
+
+        if (buttons.length) {
+            buttons.forEach(function (b) { b.addEventListener('click', function () { select(b, false, false); }); });
+
+            if (isBothRole) {
+                var savedMode = null;
+                try { savedMode = localStorage.getItem(BOTH_MODE_KEY); } catch (err) { }
+
+                if (!hasExplicitModeOrEntity && !shouldStartInEdit && !shouldStartInClientEdit && (savedMode === 'Client' || savedMode === 'Freelancer')) {
+                    currentBothMode = savedMode;
+                    applyBothMode(savedMode, { forceDefaultTab: true, skipSave: true, animate: false });
+                } else {
+                    try { localStorage.setItem(BOTH_MODE_KEY, currentBothMode); } catch (err) { }
+                    applyBothMode(currentBothMode, { forceDefaultTab: false, skipSave: true, animate: false });
+                }
+
+                // Wire sidebar segmented switch buttons
+                document.querySelectorAll('[data-switch-mode]').forEach(function (opt) {
+                    opt.addEventListener('click', function () {
+                        var targetMode = opt.getAttribute('data-switch-mode');
+                        if (targetMode && targetMode !== currentBothMode) {
+                            applyBothMode(targetMode, { forceDefaultTab: true, animate: true });
+                        }
+                    });
+                });
+
+                // Wire quick switch toolbar button
+                var quickBtn = document.getElementById('wbQuickSwitchBtn');
+                if (quickBtn) {
+                    quickBtn.addEventListener('click', function () {
+                        var nextMode = (currentBothMode === 'Client') ? 'Freelancer' : 'Client';
+                        applyBothMode(nextMode, { forceDefaultTab: true, animate: true });
+                    });
+                }
+            } else {
+                select(document.querySelector('button.fl-side-btn.active') || buttons[0], shouldStartInEdit, false);
+            }
+        }
+
+        var btnOpenEditClient = document.getElementById('btnOpenEditClient');
+        if (btnOpenEditClient && clientProfileEditPanel) {
+            btnOpenEditClient.addEventListener('click', function () {
+                hideAllPanels();
+                clientProfileEditPanel.style.display = 'block';
+                updateClientPreview();
+                history.replaceState(null, '', buildQueryUrl('ClientProfile', 'edit'));
+            });
+        }
+        document.querySelectorAll('[data-back-client-profile]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                hideAllPanels();
+                if (clientProfilePanel) clientProfilePanel.style.display = 'block';
+                history.replaceState(null, '', buildQueryUrl('ClientProfile'));
+            });
+        });
+
+        var sideNotiBadge = document.getElementById('sideNotiBadge');
+        if (sideNotiBadge) {
+            function refreshDashNoti() {
+                fetch('@Url.Action("UnreadCount", "Notification")', { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : { count: 0 }; })
+                    .then(function (data) {
+                        var c = (data && data.count) ? data.count : 0;
+                        if (c > 0) {
+                            sideNotiBadge.textContent = c > 99 ? '99+' : c;
+                            sideNotiBadge.style.display = 'inline-block';
+                        } else {
+                            sideNotiBadge.style.display = 'none';
+                        }
+                    })
+                    .catch(function () { });
+            }
+            setInterval(refreshDashNoti, 30000);
+        }
+
+        var btnOpenEdit = document.getElementById('btnOpenEditProfile');
+        if (btnOpenEdit && profileEditPanel) {
+            btnOpenEdit.addEventListener('click', function () {
+                hideAllPanels();
+                profileEditPanel.style.display = 'block';
+                updateEditPreview();
+                history.replaceState(null, '', buildQueryUrl('Profile', 'edit'));
+            });
+        }
+
+        document.querySelectorAll('[data-back-profile]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                hideAllPanels();
+                if (profilePanel) profilePanel.style.display = 'block';
+                history.replaceState(null, '', buildQueryUrl('Profile'));
+            });
+        });
+
+        // 3. Proposal Builder (English, Streamlined)
+        var PROP_KEY = 'wb_proposal_draft_v2';
+        var defaultProposal = {
+            title: 'Web Platform Dashboard',
+            client: 'Acme Studio',
+            budget: '$1,200',
+            duration: '3 weeks',
+            hook: 'I read your brief closely—you need a clean dashboard to manage client requests and proposals in one place instead of scattered files.',
+            approach: 'Start with a quick requirements lock, build the database and UI, then share working demos after each milestone.',
+            deliverables: 'Responsive UI pages\nDatabase setup and CRUD flows\nTesting and source code handoff',
+            outOfScope: 'Marketing copy\nHosting and domain fees\nFeatures added after sign-off',
+            milestones: [
+                { title: 'UI & Database Design', due: 'Week 1' },
+                { title: 'Core Features & Build', due: 'Week 2' },
+                { title: 'Testing & Launch', due: 'Week 3' }
+            ],
+            portfolio: [
+                { title: 'Client Portal Dashboard', note: 'ASP.NET MVC + SQL', url: 'https://github.com/' }
+            ],
+            cta: 'How about a quick 10-minute call to align on details?'
+        };
+
+        var propState = readJson(PROP_KEY) || JSON.parse(JSON.stringify(defaultProposal));
+        var propEls = {
+            title: document.getElementById('propTitle'),
+            client: document.getElementById('propClient'),
+            budget: document.getElementById('propBudget'),
+            duration: document.getElementById('propDuration'),
+            hook: document.getElementById('propHook'),
+            approach: document.getElementById('propApproach'),
+            deliverables: document.getElementById('propDeliverables'),
+            outOfScope: document.getElementById('propOutOfScope'),
+            cta: document.getElementById('propCta'),
+            msList: document.getElementById('propMilestonesList'),
+            pfList: document.getElementById('propPortfolioList'),
+            toast: document.getElementById('propToast')
+        };
+
+        function syncPropInputs() {
+            if (!propEls.title) return;
+            propEls.title.value = propState.title || '';
+            propEls.client.value = propState.client || '';
+            propEls.budget.value = propState.budget || '';
+            propEls.duration.value = propState.duration || '';
+            propEls.hook.value = propState.hook || '';
+            propEls.approach.value = propState.approach || '';
+            propEls.deliverables.value = propState.deliverables || '';
+            propEls.outOfScope.value = propState.outOfScope || '';
+            propEls.cta.value = propState.cta || '';
+            renderPropMilestoneRows();
+            renderPropPortfolioRows();
+            renderPropPreview();
+        }
+
+        function renderPropMilestoneRows() {
+            propEls.msList.innerHTML = '';
+            (propState.milestones || []).forEach(function (ms, idx) {
+                var row = document.createElement('div');
+                row.className = 'wb-dyn-row';
+
+                var fields = document.createElement('div');
+                fields.className = 'wb-dyn-row-fields';
+
+                var inTitle = document.createElement('input');
+                inTitle.type = 'text';
+                inTitle.className = 'pfe-input no-icon';
+                inTitle.placeholder = 'Milestone title';
+                inTitle.value = ms.title || '';
+                inTitle.addEventListener('input', function () { propState.milestones[idx].title = inTitle.value; renderPropPreview(); });
+
+                var inDue = document.createElement('input');
+                inDue.type = 'text';
+                inDue.className = 'pfe-input no-icon';
+                inDue.placeholder = 'Week 1';
+                inDue.value = ms.due || '';
+                inDue.addEventListener('input', function () { propState.milestones[idx].due = inDue.value; renderPropPreview(); });
+
+                fields.appendChild(inTitle);
+                fields.appendChild(inDue);
+
+                var delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'pfe-btn-danger-sm';
+                delBtn.innerHTML = '<i class="bi bi-trash3"></i>';
+                delBtn.addEventListener('click', function () {
+                    propState.milestones.splice(idx, 1);
+                    renderPropMilestoneRows();
+                    renderPropPreview();
+                });
+
+                row.appendChild(fields);
+                row.appendChild(delBtn);
+                propEls.msList.appendChild(row);
+            });
+        }
+
+        function renderPropPortfolioRows() {
+            propEls.pfList.innerHTML = '';
+            (propState.portfolio || []).forEach(function (pf, idx) {
+                var row = document.createElement('div');
+                row.className = 'wb-dyn-row';
+
+                var fields = document.createElement('div');
+                fields.className = 'wb-dyn-row-fields';
+
+                var inTitle = document.createElement('input');
+                inTitle.type = 'text';
+                inTitle.className = 'pfe-input no-icon';
+                inTitle.placeholder = 'Project name';
+                inTitle.value = pf.title || '';
+                inTitle.addEventListener('input', function () { propState.portfolio[idx].title = inTitle.value; renderPropPreview(); });
+
+                var inNote = document.createElement('input');
+                inNote.type = 'text';
+                inNote.className = 'pfe-input no-icon';
+                inNote.placeholder = 'Short note';
+                inNote.value = pf.note || '';
+                inNote.addEventListener('input', function () { propState.portfolio[idx].note = inNote.value; renderPropPreview(); });
+
+                var inUrl = document.createElement('input');
+                inUrl.type = 'text';
+                inUrl.className = 'pfe-input no-icon span-2';
+                inUrl.placeholder = 'https://...';
+                inUrl.value = pf.url || '';
+                inUrl.addEventListener('input', function () { propState.portfolio[idx].url = inUrl.value; renderPropPreview(); });
+
+                fields.appendChild(inTitle);
+                fields.appendChild(inNote);
+                fields.appendChild(inUrl);
+
+                var delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'pfe-btn-danger-sm';
+                delBtn.innerHTML = '<i class="bi bi-trash3"></i>';
+                delBtn.addEventListener('click', function () {
+                    propState.portfolio.splice(idx, 1);
+                    renderPropPortfolioRows();
+                    renderPropPreview();
+                });
+
+                row.appendChild(fields);
+                row.appendChild(delBtn);
+                propEls.pfList.appendChild(row);
+            });
+        }
+
+        function renderPropPreview() {
+            var pvTitle = document.getElementById('pvPropTitle');
+            if (!pvTitle) return;
+
+            pvTitle.textContent = propState.title || 'Untitled Proposal';
+            document.getElementById('pvPropClient').textContent = propState.client ? 'For: ' + propState.client : 'Client';
+            document.getElementById('pvPropBudget').textContent = propState.budget || 'TBD';
+            document.getElementById('pvPropDuration').textContent = propState.duration || '—';
+            document.getElementById('pvPropMsCount').textContent = (propState.milestones || []).length + ' Milestones';
+            document.getElementById('pvPropHook').textContent = propState.hook || '—';
+            document.getElementById('pvPropApproach').textContent = propState.approach || '—';
+            document.getElementById('pvPropCta').textContent = propState.cta || '—';
+
+            fillTextList(document.getElementById('pvPropDeliverables'), splitLines(propState.deliverables), 'None listed.');
+            fillTextList(document.getElementById('pvPropOutOfScope'), splitLines(propState.outOfScope), 'None listed.');
+
+            var msUl = document.getElementById('pvPropMilestones');
+            msUl.innerHTML = '';
+            var validMs = (propState.milestones || []).filter(function (m) { return (m.title || '').trim() || (m.due || '').trim(); });
+            if (!validMs.length) {
+                fillTextList(msUl, [], 'No milestones added.');
+            } else {
+                validMs.forEach(function (m) {
+                    var li = document.createElement('li');
+                    li.textContent = (m.title || 'Milestone') + (m.due ? ' — ' + m.due : '');
+                    msUl.appendChild(li);
+                });
+            }
+
+            var pfUl = document.getElementById('pvPropPortfolio');
+            pfUl.innerHTML = '';
+            var validPf = (propState.portfolio || []).filter(function (p) { return (p.title || '').trim() || (p.url || '').trim(); });
+            if (!validPf.length) {
+                fillTextList(pfUl, [], 'No links added.');
+            } else {
+                validPf.forEach(function (p) {
+                    var li = document.createElement('li');
+                    var href = safeUrl(p.url);
+                    if (href) {
+                        var a = document.createElement('a');
+                        a.href = href;
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                        a.className = 'wb-pv-link';
+                        a.textContent = p.title || href;
+                        li.appendChild(a);
+                    } else {
+                        var st = document.createElement('strong');
+                        st.textContent = p.title || 'Project';
+                        li.appendChild(st);
+                    }
+                    if (p.note) li.appendChild(document.createTextNode(' — ' + p.note));
+                    pfUl.appendChild(li);
+                });
+            }
+        }
+
+        function buildProposalText() {
+            var out = [];
+            out.push('Proposal: ' + (propState.title || ''));
+            if (propState.client) out.push('Client: ' + propState.client);
+            if (propState.budget) out.push('Budget: ' + propState.budget);
+            out.push('');
+            out.push('1. Hook');
+            out.push(propState.hook || '—');
+            out.push('');
+            out.push('2. Scope & Solution');
+            out.push(propState.approach || '—');
+            out.push('Deliverables:');
+            splitLines(propState.deliverables).forEach(function (d) { out.push('- ' + d); });
+            out.push('Out of Scope:');
+            splitLines(propState.outOfScope).forEach(function (o) { out.push('- ' + o); });
+            out.push('');
+            out.push('3. Timeline & Milestones (' + (propState.duration || 'TBD') + ')');
+            (propState.milestones || []).forEach(function (m, i) { out.push((i + 1) + '. ' + (m.title || '') + (m.due ? ' (' + m.due + ')' : '')); });
+            out.push('');
+            out.push('4. Portfolio');
+            (propState.portfolio || []).forEach(function (p) { out.push('- ' + (p.title || '') + (p.note ? ' | ' + p.note : '') + (p.url ? ' (' + p.url + ')' : '')); });
+            out.push('');
+            out.push('5. Call to Action');
+            out.push(propState.cta || '—');
+            return out.join('\n');
+        }
+
+        if (propEls.title) {
+            ['title', 'client', 'budget', 'duration', 'hook', 'approach', 'deliverables', 'outOfScope', 'cta'].forEach(function (k) {
+                propEls[k].addEventListener('input', function () {
+                    propState[k] = propEls[k].value;
+                    renderPropPreview();
+                });
+            });
+
+            document.querySelectorAll('.wb-preset-pill').forEach(function (pill) {
+                pill.addEventListener('click', function () {
+                    var txt = pill.getAttribute('data-cta') || '';
+                    propState.cta = txt;
+                    propEls.cta.value = txt;
+                    renderPropPreview();
+                });
+            });
+
+            document.getElementById('propAddMsBtn').addEventListener('click', function () {
+                propState.milestones.push({ title: '', due: '' });
+                renderPropMilestoneRows();
+                renderPropPreview();
+            });
+
+            document.getElementById('propAddPfBtn').addEventListener('click', function () {
+                propState.portfolio.push({ title: '', note: '', url: '' });
+                renderPropPortfolioRows();
+                renderPropPreview();
+            });
+
+            document.getElementById('propSaveBtn').addEventListener('click', function () {
+                writeJson(PROP_KEY, propState);
+                showToast(propEls.toast, 'Draft saved.');
+            });
+
+            document.getElementById('propCopyBtn').addEventListener('click', function () {
+                copyText(buildProposalText(), function () { showToast(propEls.toast, 'Proposal copied to clipboard.'); });
+            });
+
+            document.getElementById('propResetBtn').addEventListener('click', function () {
+                propState = JSON.parse(JSON.stringify(defaultProposal));
+                writeJson(PROP_KEY, propState);
+                syncPropInputs();
+                showToast(propEls.toast, 'Reset to default sample.');
+            });
+
+            syncPropInputs();
+        }
+
+        // 4. Project Overview, Milestones & Methodology
+        var PROJ_KEY = 'wb_project_plan_v2';
+        var methodCatalog = {
+            Waterfall: {
+                title: 'Waterfall Plan',
+                fit: 'Fixed Scope',
+                summary: 'Sequential phases. Each stage is approved before the next one begins.',
+                flow: ['Requirements', 'Design', 'Build', 'Test', 'Launch'],
+                rules: ['Lock scope upfront.', 'Sign off at each phase gate.', 'Handle new requests via change order.'],
+                tracking: ['Milestone dates', 'Weekly status note', 'Final acceptance test']
+            },
+            Agile: {
+                title: 'Agile Plan',
+                fit: 'Flexible Scope',
+                summary: 'Short iterations with early demos and flexible priorities.',
+                flow: ['Backlog', 'Build', 'Review', 'Adapt'],
+                rules: ['Ship core features first (MVP).', 'Re-prioritize between cycles.'],
+                tracking: ['Kanban board', 'Regular client feedback']
+            },
+            Scrum: {
+                title: 'Scrum Plan',
+                fit: 'Sprint-Based',
+                summary: 'Agile framework organized into fixed sprints, clear roles, and regular reviews.',
+                flow: ['Planning', 'Daily Standup', 'Sprint Review', 'Retrospective'],
+                rules: ['Clear sprint goal with committed tasks.', 'Keep active sprint scope steady.'],
+                tracking: ['Sprint demos', 'Progress bar per milestone']
+            }
+        };
+
+        var defaultProject = {
+            title: 'WorkBridge Platform',
+            client: 'WorkBridge Team',
+            budget: '$2,400',
+            dates: '4 Weeks',
+            status: 'In Progress',
+            description: 'Freelance platform with proposals, projects, milestones, and execution plans.',
+            stack: 'ASP.NET MVC · SQL Server · HTML/CSS/JS',
+            method: 'Scrum',
+            sprintLen: '2 Weeks',
+            scrumRoles: 'Client (PO) · Lead (SM) · Team (Dev)',
+            scrumCeremonies: 'Daily 15m · Sprint Review',
+            customPlan: 'Demo at the end of each sprint before moving milestones to Completed.',
+            milestones: [
+                {
+                    title: 'Requirements & Database',
+                    date: 'Week 1',
+                    status: 'Completed',
+                    deliverables: 'Final ERD & schema',
+                    how: 'Confirm scope, design tables, seed sample data.'
+                },
+                {
+                    title: 'Dashboard & Proposals',
+                    date: 'Week 2',
+                    status: 'In Progress',
+                    deliverables: 'Freelancer dashboard & 5-part proposal builder',
+                    how: 'Build responsive views, live previews, and client actions.'
+                },
+                {
+                    title: 'Testing & Handoff',
+                    date: 'Week 4',
+                    status: 'Pending',
+                    deliverables: 'Tested build & deployment docs',
+                    how: 'Run full QA check, fix bugs, deliver final demo.'
+                }
+            ]
+        };
+
+        var projState = readJson(PROJ_KEY) || JSON.parse(JSON.stringify(defaultProject));
+
+        function nextStatus(st) { return st === 'Pending' ? 'In Progress' : (st === 'In Progress' ? 'Completed' : 'Pending'); }
+        function statusClass(st) { return st === 'Completed' ? 'completed' : (st === 'In Progress' ? 'inprogress' : 'pending'); }
+
+        function renderProjectOverview() {
+            var titleEl = document.getElementById('projViewTitle');
+            if (!titleEl) return;
+
+            titleEl.textContent = projState.title || 'Project Title';
+            document.getElementById('projViewDesc').textContent = projState.description || '—';
+            document.getElementById('projViewClient').textContent = projState.client || '—';
+            document.getElementById('projViewBudget').textContent = projState.budget || '—';
+            document.getElementById('projViewDates').textContent = projState.dates || '—';
+            document.getElementById('projViewStack').textContent = projState.stack || '—';
+            document.getElementById('projViewMethodChip').textContent = projState.method || 'Scrum';
+
+            var stChip = document.getElementById('projViewStatusChip');
+            stChip.textContent = projState.status || 'In Progress';
+            stChip.className = 'pfe-pv-chip ' + (projState.status === 'Completed' ? 'green' : (projState.status === 'In Progress' ? 'orange' : ''));
+
+            var list = projState.milestones || [], score = 0;
+            list.forEach(function (m) {
+                if (m.status === 'Completed') score += 1;
+                else if (m.status === 'In Progress') score += 0.5;
+            });
+            var pct = list.length ? Math.round((score / list.length) * 100) : 0;
+            document.getElementById('projProgressLabel').textContent = pct + '%';
+            document.getElementById('projProgressBar').style.width = pct + '%';
+
+            document.getElementById('projInTitle').value = projState.title || '';
+            document.getElementById('projInClient').value = projState.client || '';
+            document.getElementById('projInBudget').value = projState.budget || '';
+            document.getElementById('projInDates').value = projState.dates || '';
+            document.getElementById('projInStatus').value = projState.status || 'In Progress';
+            document.getElementById('projInDesc').value = projState.description || '';
+            document.getElementById('projInStack').value = projState.stack || '';
+        }
+
+        function renderMethodology() {
+            var methodKey = methodCatalog[projState.method] ? projState.method : 'Scrum';
+            var cfg = methodCatalog[methodKey];
+            if (!document.getElementById('methDetailTitle')) return;
+
+            document.querySelectorAll('.wb-meth-card').forEach(function (card) {
+                card.classList.toggle('active', card.getAttribute('data-method') === methodKey);
+            });
+
+            document.getElementById('projViewMethodChip').textContent = methodKey;
+            document.getElementById('methDetailTitle').textContent = cfg.title;
+            document.getElementById('methFitBadge').textContent = cfg.fit;
+            document.getElementById('methDetailSummary').textContent = cfg.summary;
+
+            var flowStrip = document.getElementById('methFlowStrip');
+            flowStrip.innerHTML = '';
+            cfg.flow.forEach(function (step, i) {
+                var box = document.createElement('span');
+                box.className = 'wb-flow-step';
+                box.textContent = step;
+                flowStrip.appendChild(box);
+                if (i < cfg.flow.length - 1) {
+                    var arr = document.createElement('span');
+                    arr.className = 'wb-flow-arrow';
+                    arr.textContent = methodKey === 'Agile' ? '↻' : '→';
+                    flowStrip.appendChild(arr);
+                }
+            });
+
+            fillTextList(document.getElementById('methRulesList'), cfg.rules, '—');
+            fillTextList(document.getElementById('methTrackingList'), cfg.tracking, '—');
+
+            document.getElementById('scrumSettingsBar').classList.toggle('show', methodKey === 'Scrum');
+            document.getElementById('scrumSprintLen').value = projState.sprintLen || '2 Weeks';
+            document.getElementById('scrumRoles').value = projState.scrumRoles || '';
+            document.getElementById('scrumCeremonies').value = projState.scrumCeremonies || '';
+            document.getElementById('projCustomPlan').value = projState.customPlan || '';
+        }
+
+        function renderProjectMilestones() {
+            var container = document.getElementById('projMilestonesContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            var list = projState.milestones || [];
+            if (!list.length) {
+                var empty = document.createElement('p');
+                empty.className = 'wb-pv-text';
+                empty.textContent = 'No milestones yet. Click Add Milestone to add one.';
+                container.appendChild(empty);
+                renderProjectOverview();
+                return;
+            }
+
+            list.forEach(function (ms, idx) {
+                var sc = statusClass(ms.status);
+                var card = document.createElement('div');
+                card.className = 'wb-ms-card status-' + sc;
+
+                var top = document.createElement('div');
+                top.className = 'wb-ms-top';
+
+                var tWrap = document.createElement('div');
+                tWrap.className = 'wb-ms-title-wrap';
+                var badgeIdx = document.createElement('span');
+                badgeIdx.className = 'wb-ms-idx';
+                badgeIdx.textContent = 'M' + (idx + 1);
+                var tEl = document.createElement('span');
+                tEl.className = 'wb-ms-title';
+                tEl.textContent = ms.title || 'Milestone';
+                tWrap.appendChild(badgeIdx);
+                tWrap.appendChild(tEl);
+                if (ms.date) {
+                    var dEl = document.createElement('span');
+                    dEl.className = 'wb-ms-date';
+                    dEl.textContent = ms.date;
+                    tWrap.appendChild(dEl);
+                }
+
+                var controls = document.createElement('div');
+                controls.style.display = 'flex';
+                controls.style.gap = '7px';
+                controls.style.alignItems = 'center';
+
+                var stBtn = document.createElement('button');
+                stBtn.type = 'button';
+                stBtn.className = 'wb-status-btn ' + sc;
+                stBtn.textContent = ms.status || 'Pending';
+                stBtn.addEventListener('click', function () {
+                    projState.milestones[idx].status = nextStatus(projState.milestones[idx].status || 'Pending');
+                    writeJson(PROJ_KEY, projState);
+                    renderProjectMilestones();
+                });
+
+                var delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'pfe-btn-danger-sm';
+                delBtn.innerHTML = '<i class="bi bi-trash3"></i>';
+                delBtn.addEventListener('click', function () {
+                    projState.milestones.splice(idx, 1);
+                    writeJson(PROJ_KEY, projState);
+                    renderProjectMilestones();
+                });
+
+                controls.appendChild(stBtn);
+                controls.appendChild(delBtn);
+                top.appendChild(tWrap);
+                top.appendChild(controls);
+
+                var body = document.createElement('div');
+                body.className = 'wb-ms-body';
+
+                var delivBox = document.createElement('div');
+                delivBox.className = 'wb-ms-sub';
+                delivBox.innerHTML = '<small>Deliverables</small>';
+                var delivP = document.createElement('p');
+                delivP.textContent = ms.deliverables || '—';
+                delivBox.appendChild(delivP);
+
+                var howBox = document.createElement('div');
+                howBox.className = 'wb-ms-sub';
+                howBox.innerHTML = '<small>How We Work</small>';
+                var howP = document.createElement('p');
+                howP.textContent = ms.how || '—';
+                howBox.appendChild(howP);
+
+                body.appendChild(delivBox);
+                body.appendChild(howBox);
+
+                card.appendChild(top);
+                card.appendChild(body);
+                container.appendChild(card);
+            });
+
+            renderProjectOverview();
+        }
+
+        if (document.getElementById('projViewTitle')) {
+            var projToast = document.getElementById('projToast');
+            var projEditBox = document.getElementById('projEditBox');
+            var projAddMsBox = document.getElementById('projAddMsBox');
+
+            document.getElementById('projToggleEditBtn').addEventListener('click', function () { projEditBox.classList.toggle('open'); });
+            document.getElementById('projSaveInfoBtn').addEventListener('click', function () {
+                projState.title = document.getElementById('projInTitle').value.trim() || projState.title;
+                projState.client = document.getElementById('projInClient').value.trim();
+                projState.budget = document.getElementById('projInBudget').value.trim();
+                projState.dates = document.getElementById('projInDates').value.trim();
+                projState.status = document.getElementById('projInStatus').value;
+                projState.description = document.getElementById('projInDesc').value.trim();
+                projState.stack = document.getElementById('projInStack').value.trim();
+                writeJson(PROJ_KEY, projState);
+                renderProjectOverview();
+                projEditBox.classList.remove('open');
+                showToast(projToast, 'Project info saved.');
+            });
+
+            document.getElementById('projResetBtn').addEventListener('click', function () {
+                projState = JSON.parse(JSON.stringify(defaultProject));
+                writeJson(PROJ_KEY, projState);
+                renderMethodology();
+                renderProjectMilestones();
+                showToast(projToast, 'Reset to default sample.');
+            });
+
+            document.querySelectorAll('.wb-meth-card').forEach(function (card) {
+                card.addEventListener('click', function () {
+                    projState.method = card.getAttribute('data-method') || 'Scrum';
+                    writeJson(PROJ_KEY, projState);
+                    renderMethodology();
+                });
+            });
+
+            ['scrumSprintLen', 'scrumRoles', 'scrumCeremonies', 'projCustomPlan'].forEach(function (id) {
+                var el = document.getElementById(id);
+                var map = { scrumSprintLen: 'sprintLen', scrumRoles: 'scrumRoles', scrumCeremonies: 'scrumCeremonies', projCustomPlan: 'customPlan' };
+                el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function () {
+                    projState[map[id]] = el.value;
+                    writeJson(PROJ_KEY, projState);
+                });
+            });
+
+            document.getElementById('projToggleAddMsBtn').addEventListener('click', function () { projAddMsBox.classList.toggle('open'); });
+            document.getElementById('msCancelNewBtn').addEventListener('click', function () { projAddMsBox.classList.remove('open'); });
+            document.getElementById('msSaveNewBtn').addEventListener('click', function () {
+                var t = document.getElementById('msNewTitle').value.trim();
+                if (!t) { document.getElementById('msNewTitle').focus(); return; }
+                projState.milestones.push({
+                    title: t,
+                    date: document.getElementById('msNewDate').value.trim(),
+                    status: document.getElementById('msNewStatus').value,
+                    deliverables: document.getElementById('msNewDeliv').value.trim(),
+                    how: document.getElementById('msNewHow').value.trim()
+                });
+                writeJson(PROJ_KEY, projState);
+                document.getElementById('msNewTitle').value = '';
+                document.getElementById('msNewDate').value = '';
+                document.getElementById('msNewDeliv').value = '';
+                document.getElementById('msNewHow').value = '';
+                projAddMsBox.classList.remove('open');
+                renderProjectMilestones();
+                showToast(projToast, 'Milestone added.');
+            });
+
+            renderMethodology();
+            renderProjectMilestones();
+        }
+
+        // 5. Mouse-Reactive SVG Controller
+        function bindInteractiveSvg(svgId, ringId, ringCx, ringCy, layers) {
+            var svg = document.getElementById(svgId);
+            var ring = document.getElementById(ringId);
+            if (!svg || !ring) return;
+
+            var angle = 0, targetAngle = 0, spinBoost = 0;
+            var tiltX = 0, tiltY = 0, tTiltX = 0, tTiltY = 0, hovering = false;
+
+            var state = layers.map(function (l) {
+                return { el: document.getElementById(l.id), cx: l.cx, cy: l.cy, amp: l.amp, dir: l.dir || 1, rotClick: l.rotClick || 0, x: 0, y: 0, tx: 0, ty: 0, pulse: 0, rotBoost: 0 };
+            });
+
+            svg.addEventListener('mouseenter', function () { hovering = true; svg.classList.add('is-hovered'); });
+            svg.addEventListener('mouseleave', function () { hovering = false; svg.classList.remove('is-hovered'); });
+            svg.addEventListener('click', function () {
+                spinBoost += 220;
+                state.forEach(function (s, i) { s.pulse = 0.08 + i * 0.04; if (s.rotClick) s.rotBoost += s.rotClick; });
+            });
+
+            window.addEventListener('mousemove', function (e) {
+                var rect = svg.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                var gx = rect.left + rect.width * (ringCx / 180);
+                var gy = rect.top + rect.height * (ringCy / 120);
+                var dx = e.clientX - gx, dy = e.clientY - gy;
+                var dist = Math.hypot(dx, dy), rad = Math.atan2(dy, dx);
+                targetAngle = rad * (180 / Math.PI);
+                tTiltY = ((e.clientX / window.innerWidth) * 2 - 1) * 16;
+                tTiltX = -((e.clientY / window.innerHeight) * 2 - 1) * 14;
+                state.forEach(function (s) {
+                    var mag = Math.min(s.amp, dist / 42);
+                    s.tx = Math.cos(rad) * mag * s.dir;
+                    s.ty = Math.sin(rad) * mag * s.dir;
+                });
+            });
+
+            function tick() {
+                var rect = svg.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    var d = (targetAngle + spinBoost) - angle;
+                    while (d > 180) d -= 360;
+                    while (d < -180) d += 360;
+                    angle += d * 0.14;
+                    spinBoost *= 0.92;
+                    ring.setAttribute('transform', 'rotate(' + angle.toFixed(2) + ' ' + ringCx + ' ' + ringCy + ')');
+                    state.forEach(function (s) {
+                        if (!s.el) return;
+                        s.x += (s.tx - s.x) * 0.17;
+                        s.y += (s.ty - s.y) * 0.17;
+                        s.pulse *= 0.85;
+                        s.rotBoost *= 0.86;
+                        var rot = (s.rotClick ? (s.x * 1.1) : 0) + s.rotBoost;
+                        s.el.setAttribute('transform', 'translate(' + (s.cx + s.x).toFixed(2) + ' ' + (s.cy + s.y).toFixed(2) + ') rotate(' + rot.toFixed(2) + ') scale(' + (1 + s.pulse).toFixed(3) + ') translate(' + (-s.cx) + ' ' + (-s.cy) + ')');
+                    });
+                    tiltX += (tTiltX - tiltX) * 0.14;
+                    tiltY += (tTiltY - tiltY) * 0.14;
+                    svg.style.transform = 'perspective(600px) rotateX(' + tiltX.toFixed(2) + 'deg) rotateY(' + tiltY.toFixed(2) + 'deg) scale(' + (hovering ? 1.07 : 1) + ')';
+                }
+                requestAnimationFrame(tick);
+            }
+            tick();
+        }
+
+        bindInteractiveSvg('entArt_Skill', 'entSkill_ring', 116, 58, [
+            { id: 'entSkill_bars', cx: 72, cy: 60, amp: 4.5, dir: -1 },
+            { id: 'entSkill_bolt', cx: 138, cy: 40, amp: 9.5, dir: 1, rotClick: 18 }
+        ]);
+        bindInteractiveSvg('entArt_Proposal', 'entProp_ring', 92, 60, [
+            { id: 'entProp_env', cx: 78, cy: 74, amp: 5, dir: -1 },
+            { id: 'entProp_plane', cx: 118, cy: 44, amp: 12, dir: 1, rotClick: -16 }
+        ]);
+        bindInteractiveSvg('entArt_PostJob', 'entPost_ring', 92, 60, [
+            { id: 'entPost_horn', cx: 78, cy: 60, amp: 5, dir: 1, rotClick: -14 },
+            { id: 'entPost_waves', cx: 132, cy: 60, amp: 10, dir: 1 }
+        ]);
+        bindInteractiveSvg('entArt_ClientProfile', 'entClient_ring', 92, 60, [
+            { id: 'entClient_bldg', cx: 88, cy: 63, amp: 4.5, dir: 1 },
+            { id: 'entClient_badge', cx: 132, cy: 30, amp: 9.5, dir: -1, rotClick: 24 }
+        ]);
+        bindInteractiveSvg('cpeHeroSvg', 'cpeRing', 92, 60, [
+            { id: 'cpeBldgArt', cx: 86, cy: 60, amp: 4.5, dir: 1 },
+            { id: 'cpePencil', cx: 135, cy: 70, amp: 10, dir: 1, rotClick: -24 }
+        ]);
+        bindInteractiveSvg('entArt_Project', 'entProj_ring', 92, 60, [
+            { id: 'entProj_board', cx: 92, cy: 60, amp: 3.5, dir: 1 },
+            { id: 'entProj_col1', cx: 60, cy: 66, amp: 7, dir: -1 },
+            { id: 'entProj_col2', cx: 92, cy: 66, amp: 9, dir: 1 },
+            { id: 'entProj_col3', cx: 124, cy: 66, amp: 7, dir: -1 }
+        ]);
+        bindInteractiveSvg('entArt_Contract', 'entCont_ring', 92, 60, [
+            { id: 'entCont_doc', cx: 84, cy: 60, amp: 4.5, dir: 1 },
+            { id: 'entCont_seal', cx: 124, cy: 80, amp: 10, dir: -1, rotClick: 26 }
+        ]);
+        bindInteractiveSvg('flJobSvg', 'flJobRing', 92, 60, [
+            { id: 'flJobCase', cx: 90, cy: 60, amp: 4.5, dir: 1 },
+            { id: 'flJobLens', cx: 132, cy: 82, amp: 10, dir: 1 }
+        ]);
+        bindInteractiveSvg('flProfileSvg', 'flProfRing', 92, 60, [
+            { id: 'flProfCard', cx: 91, cy: 60, amp: 4, dir: 1 },
+            { id: 'flProfAvatar', cx: 70, cy: 52, amp: 7.5, dir: 1 },
+            { id: 'flProfBadge', cx: 138, cy: 29, amp: 9.5, dir: -1, rotClick: 20 }
+        ]);
+        bindInteractiveSvg('pfeHeroSvg', 'pfeRing', 92, 60, [
+            { id: 'pfeCardArt', cx: 86, cy: 60, amp: 4.5, dir: 1 },
+            { id: 'pfePencil', cx: 135, cy: 70, amp: 10, dir: 1, rotClick: -24 }
+        ]);
+
+        // 6. Subtle Mouse Parallax for Background Doodles
+        var doodleItems = Array.prototype.slice.call(document.querySelectorAll('.wb-doodle-item'));
+        if (doodleItems.length) {
+            var dState = doodleItems.map(function (el, idx) {
+                return { el: el, factor: 10 + (idx % 3) * 6, dir: idx % 2 === 0 ? 1 : -1, x: 0, y: 0, tx: 0, ty: 0 };
+            });
+            window.addEventListener('mousemove', function (e) {
+                var nx = (e.clientX / window.innerWidth) * 2 - 1;
+                var ny = (e.clientY / window.innerHeight) * 2 - 1;
+                dState.forEach(function (d) {
+                    d.tx = nx * d.factor * d.dir;
+                    d.ty = ny * d.factor * d.dir;
+                });
+            });
+            function tickDoodles() {
+                dState.forEach(function (d) {
+                    d.x += (d.tx - d.x) * 0.08;
+                    d.y += (d.ty - d.y) * 0.08;
+                    d.el.style.translate = d.x.toFixed(2) + 'px ' + d.y.toFixed(2) + 'px';
+                });
+                requestAnimationFrame(tickDoodles);
+            }
+            tickDoodles();
+        }
+    })();
+</script>

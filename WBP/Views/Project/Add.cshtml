@@ -1,0 +1,253 @@
+﻿@using System.Linq
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model WBP.Models.Project
+
+@{
+    ViewData["Title"] = "Add Project";
+    var contracts = ViewBag.Contracts as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var hasContracts = contracts.Any();
+}
+
+<style>
+    .wb-wrap {
+        max-width: 780px;
+        margin: 20px auto 48px;
+        padding: 0 16px;
+        color: #eef4fc;
+    }
+
+    .wb-hero {
+        background: #0B2D59;
+        border: 2px solid rgba(8, 120, 232, 0.52);
+        border-radius: 18px;
+        padding: 20px 24px;
+        margin: 18px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        box-shadow: 0 12px 28px rgba(4, 16, 36, 0.42);
+    }
+
+        .wb-hero h1 {
+            margin: 0 0 4px;
+            font-size: 24px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .wb-hero p {
+            margin: 0;
+            color: #bfd0e6;
+            font-size: 0.88rem;
+        }
+
+    .wb-card {
+        background: #0B2D59;
+        border: 2px solid rgba(8, 120, 232, 0.52);
+        border-radius: 18px;
+        padding: 24px;
+        box-shadow: 0 14px 32px rgba(4, 16, 36, 0.42);
+    }
+
+    .wb-row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .wb-field {
+        margin-bottom: 14px;
+    }
+
+    .wb-label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+        color: #d6e2f0;
+    }
+
+    .wb-req {
+        color: #ff6a00;
+    }
+
+    .wb-input, .wb-select {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 11px;
+        border: 1.8px solid rgba(8, 120, 232, 0.45);
+        background: #071e3d;
+        color: #eef4fc;
+        font-size: 0.9rem;
+        font-weight: 600;
+        outline: none;
+    }
+
+        .wb-input:focus, .wb-select:focus {
+            border-color: #ff6a00;
+            box-shadow: 0 0 0 4px rgba(255, 106, 0, 0.2);
+        }
+
+    .wb-err {
+        display: block;
+        color: #ff7b80;
+        font-size: 0.78rem;
+        margin-top: 4px;
+        font-weight: 600;
+    }
+
+        .wb-err.field-validation-valid {
+            display: none;
+        }
+
+    .wb-validation {
+        background: rgba(229,72,77,0.14);
+        border: 1px solid rgba(229,72,77,0.5);
+        color: #ff8b8f;
+        padding: 10px 14px;
+        border-radius: 11px;
+        margin-bottom: 16px;
+        font-size: 0.85rem;
+    }
+
+        .wb-validation.validation-summary-valid {
+            display: none;
+        }
+
+    .wb-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .wb-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 18px;
+        border-radius: 11px;
+        border: 2px solid transparent;
+        font-size: 0.88rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .wb-btn-orange {
+        background: #ff6a00;
+        border-color: #ff9418;
+        color: #fff;
+    }
+
+    .wb-btn-ghost {
+        background: rgba(255,255,255,0.08);
+        border-color: rgba(255,255,255,0.22);
+        color: #fff;
+    }
+
+    @@media (max-width: 640px) {
+        .wb-row-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="wb-wrap">
+    @await Html.PartialAsync("_TopBar")
+
+    <div class="wb-hero">
+        <div>
+            <h1>Add Project</h1>
+            <p>Create a new project and pick its plan.</p>
+        </div>
+        <a asp-controller="Project" asp-action="AllProject" class="wb-btn wb-btn-ghost">
+            <i class="bi bi-list-ul"></i><span>All Projects</span>
+        </a>
+    </div>
+
+    <div class="wb-card">
+        <form asp-controller="Project" asp-action="Add" method="post">
+            <div asp-validation-summary="ModelOnly" class="wb-validation"></div>
+
+            <div class="wb-row-2">
+                <div class="wb-field">
+                    <label asp-for="Pro_Title" class="wb-label">Project Title <span class="wb-req">*</span></label>
+                    <input asp-for="Pro_Title" class="wb-input" placeholder="e.g. WorkBridge Platform" required />
+                    <span asp-validation-for="Pro_Title" class="wb-err"></span>
+                </div>
+                <div class="wb-field">
+                    <label asp-for="Pro_Name" class="wb-label">Project Name</label>
+                    <input asp-for="Pro_Name" class="wb-input" placeholder="e.g. WBP Web App" />
+                    <span asp-validation-for="Pro_Name" class="wb-err"></span>
+                </div>
+            </div>
+
+            <div class="wb-row-2">
+                <div class="wb-field">
+                    <label asp-for="ContractID" class="wb-label">Contract <span class="wb-req">*</span></label>
+                    <select asp-for="ContractID" asp-items="contracts" class="wb-select" required>
+                        <option value="">-- Select a Contract --</option>
+                    </select>
+                    @if (!hasContracts)
+                    {
+                        <span class="wb-err" style="display:block; color:#ffb27a;">
+                            No contracts found in the database yet. Add a contract first before creating a project.
+                        </span>
+                    }
+                    <span asp-validation-for="ContractID" class="wb-err"></span>
+                </div>
+                <div class="wb-field">
+                    <label asp-for="Pro_Budget" class="wb-label">Budget ($)</label>
+                    <input asp-for="Pro_Budget" type="number" step="0.01" min="0" class="wb-input" placeholder="2400.00" />
+                    <span asp-validation-for="Pro_Budget" class="wb-err"></span>
+                </div>
+            </div>
+
+            <div class="wb-row-2">
+                <div class="wb-field">
+                    <label asp-for="Methodology" class="wb-label">Methodology</label>
+                    <select asp-for="Methodology" class="wb-select">
+                        <option value="Scrum">Scrum</option>
+                        <option value="Agile">Agile</option>
+                        <option value="Waterfall">Waterfall</option>
+                    </select>
+                    <span asp-validation-for="Methodology" class="wb-err"></span>
+                </div>
+                <div class="wb-field">
+                    <label asp-for="Pro_Status" class="wb-label">Status</label>
+                    <select asp-for="Pro_Status" class="wb-select">
+                        <option value="Planning">Planning</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="In Review">In Review</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                    <span asp-validation-for="Pro_Status" class="wb-err"></span>
+                </div>
+            </div>
+
+            <div class="wb-field">
+                <label asp-for="Pro_CreatedAt" class="wb-label">Created Date</label>
+                <input asp-for="Pro_CreatedAt" type="date" class="wb-input" />
+                <span asp-validation-for="Pro_CreatedAt" class="wb-err"></span>
+            </div>
+
+            <div class="wb-actions">
+                <button type="submit" class="wb-btn wb-btn-orange">
+                    <i class="bi bi-check2-circle"></i><span>Save Project</span>
+                </button>
+                <a asp-controller="Project" asp-action="AllProject" class="wb-btn wb-btn-ghost">
+                    <i class="bi bi-x-lg"></i><span>Cancel</span>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,284 @@
+﻿ 
+
+@{
+    ViewData["Title"] = "Join Us";
+
+    var queryRole = Context.Request.Query["role"].ToString();
+    var selectedRole = (queryRole == "Client" || queryRole == "Both") ? queryRole : "Freelancer";
+    var showFreelancerField = (selectedRole == "Freelancer" || selectedRole == "Both");
+    var showClientField = (selectedRole == "Client" || selectedRole == "Both");
+}
+
+<div class="wb-auth-canvas">
+    <!-- Top Bar -->
+    <header class="wb-auth-topbar">
+        <a asp-controller="Home" asp-action="Index" class="wb-brand-box wb-interactive">
+            <img src="~/images/workbridge-logo.jpg"
+                 onerror="this.onerror=null;this.src='/images/workbridge-logo.png';"
+                 alt="workbridge"
+                 class="wb-brand-logo-transparent" />
+            <span class="wb-brand-name">workbridge</span>
+        </a>
+
+        <div class="wb-nav-controls">
+            <button type="button"
+                    id="wbThemeToggle"
+                    class="wb-theme-btn wb-interactive"
+                    title="Switch Dark / Light Mode"
+                    aria-label="Toggle Theme">
+                <i class="bi bi-moon-stars-fill" id="wbThemeIcon"></i>
+            </button>
+
+            <a asp-controller="Home" asp-action="Index" class="wb-btn wb-btn-surface wb-interactive">
+                <i class="bi bi-arrow-left"></i>
+                <span>Home</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Main Auth Container -->
+    <main class="wb-auth-stage">
+        <div class="wb-auth-box-wrap wb-register-wrap">
+
+            <!-- الشخصية الكرتونية التفاعلية -->
+            <div class="wb-mascot-wrapper">
+                <div class="wb-mascot-bubble" id="wbMascotBubble">
+                    <i class="bi bi-stars"></i>
+                    <span>Create your account!</span>
+                </div>
+
+                <svg id="wbMascotSvg" class="wb-mascot-svg" viewBox="0 0 200 135" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <line x1="100" y1="24" x2="100" y2="10" stroke="#0B2D59" stroke-width="4.5" stroke-linecap="round" />
+                    <circle cx="100" cy="8" r="6" fill="#FF9418" stroke="#0B2D59" stroke-width="3.5" />
+
+                    <rect x="26" y="56" width="16" height="32" rx="8" fill="#FF9418" stroke="#0B2D59" stroke-width="4" />
+                    <rect x="158" y="56" width="16" height="32" rx="8" fill="#FF9418" stroke="#0B2D59" stroke-width="4" />
+
+                    <rect x="38" y="22" width="124" height="102" rx="46" fill="#0878E8" stroke="#0B2D59" stroke-width="4.5" />
+                    <rect x="50" y="44" width="100" height="64" rx="30" fill="#FFFFFF" stroke="#0B2D59" stroke-width="3.5" />
+
+                    <g class="wb-eye-socket" data-cx="77" data-cy="72">
+                        <circle cx="77" cy="72" r="16" fill="#F5F7FA" stroke="#0B2D59" stroke-width="3.5" />
+                        <g class="wb-mascot-pupil">
+                            <circle cx="77" cy="72" r="8" fill="#0B2D59" />
+                            <circle cx="74" cy="69" r="3" fill="#FFFFFF" />
+                        </g>
+                    </g>
+
+                    <g class="wb-eye-socket" data-cx="123" data-cy="72">
+                        <circle cx="123" cy="72" r="16" fill="#F5F7FA" stroke="#0B2D59" stroke-width="3.5" />
+                        <g class="wb-mascot-pupil">
+                            <circle cx="123" cy="72" r="8" fill="#0B2D59" />
+                            <circle cx="120" cy="69" r="3" fill="#FFFFFF" />
+                        </g>
+                    </g>
+
+                    <polygon points="100,82 94,90 106,90" fill="#FF9418" stroke="#0B2D59" stroke-width="2.5" stroke-linejoin="round" />
+                    <path d="M91 96C95 101 105 101 109 96" stroke="#0B2D59" stroke-width="3.5" stroke-linecap="round" />
+
+                    <g class="wb-mascot-hand wb-hand-left">
+                        <rect x="34" y="98" width="40" height="34" rx="16" fill="#FF9418" stroke="#0B2D59" stroke-width="4" />
+                        <line x1="47" y1="100" x2="47" y2="112" stroke="#0B2D59" stroke-width="3" stroke-linecap="round" />
+                        <line x1="60" y1="100" x2="60" y2="112" stroke="#0B2D59" stroke-width="3" stroke-linecap="round" />
+                    </g>
+
+                    <g class="wb-mascot-hand wb-hand-right">
+                        <rect x="126" y="98" width="40" height="34" rx="16" fill="#FF9418" stroke="#0B2D59" stroke-width="4" />
+                        <line x1="140" y1="100" x2="140" y2="112" stroke="#0B2D59" stroke-width="3" stroke-linecap="round" />
+                        <line x1="153" y1="100" x2="153" y2="112" stroke="#0B2D59" stroke-width="3" stroke-linecap="round" />
+                    </g>
+                </svg>
+            </div>
+
+            <!-- كارت التسجيل -->
+            <div class="wb-auth-card">
+                <div class="wb-auth-header">
+                    <span class="wb-eyebrow-pill">
+                        <i class="bi bi-person-plus-fill"></i>
+                        <span>JOIN workbridge</span>
+                    </span>
+                    <h1>Create Your Account</h1>
+                    <p>Choose your role and start collaborating with escrow protection.</p>
+                </div>
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="wb-auth-alert">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span>@ViewBag.Error</span>
+                    </div>
+                }
+
+                <form asp-controller="Account" asp-action="Register" method="post" class="wb-auth-form">
+                    @Html.AntiForgeryToken()
+
+                    <!-- ✅ Validation Summary — بيعرض أخطاء الـ ModelState -->
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                    <!-- تبديل نوع الحساب: Freelancer / Client / Both -->
+                    <div class="wb-role-switcher wb-role-three">
+                        <label class="wb-role-tab wb-interactive">
+                            <input type="radio"
+                                   name="UserType"
+                                   value="Freelancer"
+                            @(selectedRole == "Freelancer" ? "checked" : null)
+                                   onchange="toggleRoleFields('Freelancer')" />
+                            <span><i class="bi bi-laptop"></i> Freelancer</span>
+                        </label>
+
+                        <label class="wb-role-tab wb-interactive">
+                            <input type="radio"
+                                   name="UserType"
+                                   value="Client"
+                            @(selectedRole == "Client" ? "checked" : null)
+                                   onchange="toggleRoleFields('Client')" />
+                            <span><i class="bi bi-building"></i> Client</span>
+                        </label>
+
+                        <label class="wb-role-tab wb-interactive">
+                            <input type="radio"
+                                   name="UserType"
+                                   value="Both"
+                            @(selectedRole == "Both" ? "checked" : null)
+                                   onchange="toggleRoleFields('Both')" />
+                            <span><i class="bi bi-layers-fill"></i> Both</span>
+                        </label>
+                    </div>
+
+                    <div id="bothRoleNote" class="wb-role-note" style="display:@(selectedRole == "Both" ? "flex" : "none");">
+                        <i class="bi bi-stars"></i>
+                        <span>Full Dual Access: Post jobs as a Client and bid on projects as a Freelancer.</span>
+                    </div>
+
+                    <div class="wb-input-row">
+                        <div class="wb-input-group">
+                            <label for="regFirstName">First Name</label>
+                            <div class="wb-input-wrap">
+                                <i class="bi bi-person-fill wb-input-icon"></i>
+                                <input type="text" id="regFirstName" name="FirstName" placeholder="" required />
+                            </div>
+                        </div>
+
+                        <div class="wb-input-group">
+                            <label for="regLastName">Last Name</label>
+                            <div class="wb-input-wrap">
+                                <i class="bi bi-person-badge-fill wb-input-icon"></i>
+                                <input type="text" id="regLastName" name="LastName" placeholder="" required />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="wb-input-group">
+                        <label for="regEmail">Email Address</label>
+                        <div class="wb-input-wrap">
+                            <i class="bi bi-envelope-fill wb-input-icon"></i>
+                            <input type="email" id="regEmail" name="Email" placeholder="name@example.com" required />
+                        </div>
+                    </div>
+
+                    <div class="wb-input-group">
+                        <label for="regPassword">Password</label>
+                        <div class="wb-input-wrap">
+                            <i class="bi bi-key-fill wb-input-icon"></i>
+                            <input type="password"
+                                   id="regPassword"
+                                   name="Password"
+                                   class="wb-password-field"
+                                   minlength="6"
+                                   placeholder="At least 6 characters"
+                                   required />
+                            <button type="button"
+                                    class="wb-pass-toggle wb-interactive"
+                                    onclick="togglePasswordVisibility('regPassword', this)"
+                                    title="Show / Hide Password"
+                                    aria-label="Toggle Password Visibility">
+                                <i class="bi bi-eye-fill"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="wb-input-group" id="freelancerRateField" style="display:@(showFreelancerField ? "block" : "none");">
+                        <label for="regHourlyRate">Hourly Rate ($/hr)</label>
+                        <div class="wb-input-wrap">
+                            <i class="bi bi-currency-dollar wb-input-icon"></i>
+                            <input type="number" id="regHourlyRate" step="1" min="5" name="HourlyRate" value="35" />
+                        </div>
+                    </div>
+
+                    <div class="wb-input-group" id="clientCompanyField" style="display:@(showClientField ? "block" : "none");">
+                        <label for="regCompanyName">Company / Team Name</label>
+                        <div class="wb-input-wrap">
+                            <i class="bi bi-buildings-fill wb-input-icon"></i>
+                            <input type="text" id="regCompanyName" name="CompanyName" placeholder="e.g., Horizon Tech" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="wb-btn wb-btn-blue wb-btn-lg wb-btn-full wb-interactive">
+                        <span>Create Account</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+                </form>
+
+                <div class="wb-auth-footer">
+                    <span>Already have an account?</span>
+                    <a asp-controller="Account" asp-action="Login" class="wb-auth-link wb-interactive">
+                        Sign In <i class="bi bi-arrow-up-right"></i>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<script>
+    // ===== Fix: showOneChild is not defined =====
+    // Stub للدالة اللي كانت بتعمل Error في الـ Console
+    if (typeof window.showOneChild === 'undefined') {
+        window.showOneChild = function () {
+            // No-op — لمنع الـ ReferenceError
+            return false;
+        };
+    }
+
+    // ===== Toggle Role Fields =====
+    function toggleRoleFields(role) {
+        var freelancerField = document.getElementById('freelancerRateField');
+        var clientField = document.getElementById('clientCompanyField');
+        var bothNote = document.getElementById('bothRoleNote');
+
+        if (!freelancerField || !clientField || !bothNote) return;
+
+        if (role === 'Freelancer') {
+            freelancerField.style.display = 'block';
+            clientField.style.display = 'none';
+            bothNote.style.display = 'none';
+        } else if (role === 'Client') {
+            freelancerField.style.display = 'none';
+            clientField.style.display = 'block';
+            bothNote.style.display = 'none';
+        } else if (role === 'Both') {
+            freelancerField.style.display = 'block';
+            clientField.style.display = 'block';
+            bothNote.style.display = 'flex';
+        }
+    }
+
+    // ===== Toggle Password Visibility =====
+    function togglePasswordVisibility(inputId, btn) {
+        var input = document.getElementById(inputId);
+        if (!input) return;
+
+        if (input.type === 'password') {
+            input.type = 'text';
+            if (btn && btn.querySelector('i')) {
+                btn.querySelector('i').className = 'bi bi-eye-slash-fill';
+            }
+        } else {
+            input.type = 'password';
+            if (btn && btn.querySelector('i')) {
+                btn.querySelector('i').className = 'bi bi-eye-fill';
+            }
+        }
+    }
+</script>

@@ -1,0 +1,107 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WorkBridge</title>
+
+    
+    <link rel="icon" type="image/jpeg" href="~/images/workbridge-logo.jpg" asp-append-version="true" />
+    <link rel="alternate icon" type="image/png" href="~/images/tab.png" asp-append-version="true" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="~/css/workbridge.css" asp-append-version="true" />
+    <script>
+        // تطبيق الثيم المحفوظ فوراً قبل رسم الصفحة لمنع أي وميض
+        (function () {
+            const savedTheme = localStorage.getItem('wb-theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+</head>
+<body>
+    <!-- فلتر SVG لصنع الحواف العضوية السائلة عند التحويل بين Light و Dark Mode -->
+    <svg class="wb-svg-defs" aria-hidden="true">
+        <defs>
+            <filter id="wb-ink-filter" x="-25%" y="-25%" width="150%" height="150%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="4" seed="7" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="95" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- مؤشر الماوس التفاعلي (Design-Tool Cursor) -->
+    <div class="wb-cursor-dot" id="wbCursorDot"></div>
+    <div class="wb-cursor-ring" id="wbCursorRing">
+        <span class="wb-cursor-coords" id="wbCursorCoords">0, 0</span>
+    </div>
+
+    @RenderBody()
+
+    <script src="~/js/workbridge.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+    <style>
+        .wb-noti-badge-dot {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 5px;
+            border-radius: 99px;
+            background: #ff3b30;
+            color: #fff;
+            font-size: 0.68rem;
+            font-weight: 800;
+            line-height: 19px;
+            text-align: center;
+            border: 2px solid #061833;
+            box-shadow: 0 2px 6px rgba(255, 59, 48, 0.55);
+            pointer-events: none;
+            z-index: 5;
+        }
+    </style>
+
+    <script>
+        (function () {
+            var url = '@Url.Action("UnreadCount", "Notification")';
+            var links = document.querySelectorAll('a[href*="AllNotification" i]');
+            if (!links.length) return;
+
+            function refreshNotiBadge() {
+                fetch(url, { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : { count: 0 }; })
+                    .then(function (data) {
+                        var count = (data && data.count) ? data.count : 0;
+                        links.forEach(function (link) {
+                            var badge = link.querySelector('.wb-noti-badge-dot');
+                            if (count > 0) {
+                                if (getComputedStyle(link).position === 'static') {
+                                    link.style.position = 'relative';
+                                }
+                                if (!badge) {
+                                    badge = document.createElement('span');
+                                    badge.className = 'wb-noti-badge-dot';
+                                    link.appendChild(badge);
+                                }
+                                badge.textContent = count > 99 ? '99+' : count;
+                            } else if (badge) {
+                                badge.remove();
+                            }
+                        });
+                    })
+                    .catch(function () { });
+            }
+
+            refreshNotiBadge();
+            setInterval(refreshNotiBadge, 30000); // تحديث تلقائي كل 30 ثانية
+        })();
+    </script>
+</body>
+</html>

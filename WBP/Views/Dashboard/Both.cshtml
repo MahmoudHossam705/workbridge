@@ -1,0 +1,258 @@
+﻿@{
+    ViewData["Title"] = "Hybrid Dual Workspace";
+    var today = DateTime.Today;
+    var activeTab = Context.Request.Query["tab"].ToString();
+    if (string.IsNullOrEmpty(activeTab)) activeTab = "tab-overview";
+
+    var user = new
+    {
+        Name = "Omar Hassan",
+        Company = "Horizon Tech",
+        Email = "omar@horizontech.io",
+        HourlyRate = 45m,
+        Avatar = "https://i.pravatar.cc/150?img=11"
+    };
+}
+
+<div class="wb-dash-shell">
+    <!-- Left Sidebar -->
+    <aside class="wb-dash-sidebar">
+        <a asp-controller="Home" asp-action="Index" class="wb-dash-brand wb-interactive" title="WorkBridge Home">
+            <img src="~/images/workbridge-logo.jpg" onerror="this.onerror=null;this.src='/images/workbridge-logo.png';" alt="WorkBridge" class="wb-dash-logo" />
+        </a>
+
+        <nav class="wb-dash-nav">
+            <button type="button" class="wb-dash-nav-btn wb-interactive @(activeTab == "tab-overview" ? "active" : "")" data-tab="tab-overview" title="Unified Dual Overview">
+                <i class="bi bi-layers-fill"></i>
+            </button>
+            <button type="button" class="wb-dash-nav-btn wb-interactive @(activeTab == "tab-jobs-hub" ? "active" : "")" data-tab="tab-jobs-hub" title="Find Jobs & My Posted Jobs">
+                <i class="bi bi-briefcase-fill"></i>
+            </button>
+            <button type="button" class="wb-dash-nav-btn wb-interactive @(activeTab == "tab-dual-contracts" ? "active" : "")" data-tab="tab-dual-contracts" title="Working & Hiring Contracts">
+                <i class="bi bi-safe2-fill"></i>
+            </button>
+        </nav>
+
+        <div class="wb-dash-sidebar-bottom">
+            <button type="button" id="wbThemeToggle" class="wb-theme-btn wb-dash-theme-btn wb-interactive" title="Switch Theme">
+                <i class="bi bi-moon-stars-fill" id="wbThemeIcon"></i>
+            </button>
+            <img src="@user.Avatar" alt="@user.Name" class="wb-dash-avatar" title="@user.Name (Dual Account)" />
+            <a asp-controller="Home" asp-action="Index" class="wb-dash-exit-btn wb-interactive" title="Sign Out">
+                <i class="bi bi-box-arrow-left"></i>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="wb-dash-main">
+        <!-- TAB 1: UNIFIED DUAL OVERVIEW -->
+        <section id="tab-overview" class="wb-tab-panel @(activeTab == "tab-overview" ? "active" : "")">
+            <div class="wb-dash-hero">
+                <div class="wb-dash-hero-left">
+                    <span class="wb-dash-pill">
+                        <i class="bi bi-layers-fill"></i>
+                        <span>DUAL ACCESS · FREELANCER + CLIENT</span>
+                    </span>
+                    <h1>Welcome back, @user.Name</h1>
+                    <p>Manage your freelance earnings and your company's hired talent from one unified control center.</p>
+                </div>
+
+                <div class="wb-dash-hero-right">
+                    <button type="button" class="wb-btn wb-btn-blue wb-interactive" onclick="switchTab('tab-jobs-hub')">
+                        <i class="bi bi-search"></i>
+                        <span>Find Jobs</span>
+                    </button>
+                    <button type="button" class="wb-btn wb-btn-orange wb-interactive" onclick="openPostJobModal()">
+                        <i class="bi bi-plus-lg"></i>
+                        <span>Post a Job</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط تصفية فوري بين وضع Freelancer و وضع Client -->
+            <div class="wb-dual-filter-bar">
+                <span><i class="bi bi-sliders"></i> Workspace Lens:</span>
+                <div class="wb-toggle-group">
+                    <button type="button" class="active wb-interactive" onclick="filterDualLens(this, 'all')">All Activity</button>
+                    <button type="button" class="wb-interactive" onclick="filterDualLens(this, 'freelancer')">As Freelancer</button>
+                    <button type="button" class="wb-interactive" onclick="filterDualLens(this, 'client')">As Client</button>
+                </div>
+            </div>
+
+            <!-- Dual Financial Cards -->
+            <div class="wb-bento-grid-2">
+                <div class="wb-dash-card wb-dual-card" data-lens="freelancer">
+                    <div class="wb-dash-card-head">
+                        <div>
+                            <span class="wb-type-pill">FREELANCER INCOME</span>
+                            <div class="wb-kpi-figure" style="margin-top: 8px;">$4,200</div>
+                            <span class="wb-escrow-note"><i class="bi bi-shield-fill-check"></i> $6,400 incoming from client escrow</span>
+                        </div>
+                        <span class="wb-orange-badge">$@user.HourlyRate.ToString("0")/hr</span>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">2 active freelance contracts · 3 proposals under review</p>
+                </div>
+
+                <div class="wb-dash-card wb-dual-card" data-lens="client">
+                    <div class="wb-dash-card-head">
+                        <div>
+                            <span class="wb-orange-badge">CLIENT ESCROW VAULT</span>
+                            <div class="wb-kpi-figure" style="margin-top: 8px;">$8,500</div>
+                            <span class="wb-escrow-note"><i class="bi bi-building"></i> @user.Company · 2 hired freelancers</span>
+                        </div>
+                        <span class="wb-type-pill">6 New Bids</span>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">1 milestone ready for your approval ($1,200)</p>
+                </div>
+            </div>
+
+            <!-- Dual Action Queues -->
+            <div class="wb-bento-grid-2">
+                <div class="wb-dash-card wb-dual-card" data-lens="freelancer">
+                    <div class="wb-dash-card-head">
+                        <h3><i class="bi bi-laptop" style="color: var(--c-blue);"></i> My Freelance Deliverables</h3>
+                    </div>
+                    <div class="wb-stack-gap">
+                        <div class="wb-milestone-item">
+                            <span><strong>Clinical Data Dashboard</strong> · Step #2</span>
+                            <button type="button" class="wb-ms-btn in-progress wb-interactive" onclick="cycleDemoStatus(this)">
+                                <span>In Progress</span><i class="bi bi-arrow-repeat"></i>
+                            </button>
+                        </div>
+                        <div class="wb-milestone-item">
+                            <span><strong>Automated Escrow Ledger</strong> · Step #1</span>
+                            <button type="button" class="wb-ms-btn pending wb-interactive" onclick="cycleDemoStatus(this)">
+                                <span>Pending</span><i class="bi bi-arrow-repeat"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wb-dash-card wb-dual-card" data-lens="client">
+                    <div class="wb-dash-card-head">
+                        <h3><i class="bi bi-building" style="color: var(--c-orange);"></i> Hired Talent Approvals</h3>
+                    </div>
+                    <div class="wb-stack-gap">
+                        <div class="wb-milestone-item">
+                            <span><strong>Sara Nabil</strong> · UI Kit ($1,200)</span>
+                            <button type="button" class="wb-btn wb-btn-orange wb-btn-sm wb-interactive" onclick="releaseEscrowDemo(this, 1200)">
+                                <span>Release $1,200</span><i class="bi bi-unlock-fill"></i>
+                            </button>
+                        </div>
+                        <div class="wb-milestone-item">
+                            <span><strong>Kareem Adel</strong> · CI/CD Setup</span>
+                            <span class="wb-sent-pill">In Progress</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: DUAL JOBS HUB -->
+        <section id="tab-jobs-hub" class="wb-tab-panel @(activeTab == "tab-jobs-hub" ? "active" : "")">
+            <div class="wb-bento-grid-2">
+                <div class="wb-dash-card">
+                    <div class="wb-dash-card-head">
+                        <h3>Jobs For Me (Freelancer)</h3>
+                        <span class="wb-type-pill">Matched</span>
+                    </div>
+                    <div class="wb-stack-gap">
+                        <div class="wb-milestone-item">
+                            <div>
+                                <strong>E-Wallet SQL Optimization</strong>
+                                <small style="display:block; color:var(--text-muted);">NilePay Fintech · $1,800</small>
+                            </div>
+                            <button type="button" class="wb-btn wb-btn-blue wb-btn-sm wb-interactive" onclick="openProposalModal(3, 'E-Wallet SQL Optimization', 1800)">Bid Now</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wb-dash-card">
+                    <div class="wb-dash-card-head">
+                        <h3>Jobs I Posted (Client)</h3>
+                        <button type="button" class="wb-btn wb-btn-orange wb-btn-sm wb-interactive" onclick="openPostJobModal()">+ New Job</button>
+                    </div>
+                    <div class="wb-stack-gap">
+                        <div class="wb-milestone-item">
+                            <div>
+                                <strong>ASP.NET Core Payment API</strong>
+                                <small style="display:block; color:var(--text-muted);">6 Proposals · Budget $4,500</small>
+                            </div>
+                            <button type="button" class="wb-btn wb-btn-orange wb-btn-sm wb-interactive" onclick="acceptProposalDemo(this, 'Youssef Tarek')">Hire Best Bid</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: ALL CONTRACTS -->
+        <section id="tab-dual-contracts" class="wb-tab-panel @(activeTab == "tab-dual-contracts" ? "active" : "")">
+            <div class="wb-dash-card">
+                <h3 style="margin-bottom: 14px;">All Active Contracts (Working & Hiring)</h3>
+                <div class="wb-stack-gap">
+                    <div class="wb-milestone-item">
+                        <span><span class="wb-type-pill" style="margin-right:8px;">WORKING</span> <strong>Clinical Data Dashboard</strong> (Client: NeuroTech Labs)</span>
+                        <strong>$3,200</strong>
+                    </div>
+                    <div class="wb-milestone-item">
+                        <span><span class="wb-orange-badge" style="margin-right:8px;">HIRING</span> <strong>Mobile Banking UI System</strong> (Talent: Sara Nabil)</span>
+                        <strong>$2,400</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Right Panel -->
+    <aside class="wb-dash-right">
+        <div class="wb-dash-card">
+            <div class="wb-dash-card-head">
+                <h4 id="calMonthTitle">@today.ToString("MMMM, yyyy")</h4>
+                <div class="wb-cal-nav">
+                    <button type="button" class="wb-interactive" onclick="shiftWeek(-1)"><i class="bi bi-chevron-left"></i></button>
+                    <button type="button" class="wb-interactive" onclick="shiftWeek(1)"><i class="bi bi-chevron-right"></i></button>
+                </div>
+            </div>
+            <div class="wb-cal-grid" id="calWeekStrip"></div>
+        </div>
+    </aside>
+</div>
+
+<!-- Modals (Bid + Post Job) -->
+<div class="wb-modal-overlay" id="proposalModal">
+    <div class="wb-modal-window">
+        <div class="wb-dash-card-head">
+            <h3 id="modalJobTitle">Submit Proposal</h3>
+            <button type="button" class="wb-circle-btn wb-interactive" onclick="closeProposalModal()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <form class="wb-dash-form" onsubmit="event.preventDefault(); closeProposalModal(); alert('Proposal sent!');">
+            <input type="hidden" id="modalJopId" />
+            <div class="wb-input-group">
+                <label>Bid Amount ($)</label>
+                <div class="wb-input-wrap"><i class="bi bi-currency-dollar wb-input-icon"></i><input type="number" id="modalBidAmount" required /></div>
+            </div>
+            <button type="submit" class="wb-btn wb-btn-blue wb-btn-full wb-interactive">Send Proposal</button>
+        </form>
+    </div>
+</div>
+
+<div class="wb-modal-overlay" id="postJobModal">
+    <div class="wb-modal-window">
+        <div class="wb-dash-card-head">
+            <h3>Post a New Job</h3>
+            <button type="button" class="wb-circle-btn wb-interactive" onclick="closePostJobModal()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <form class="wb-dash-form" onsubmit="event.preventDefault(); closePostJobModal(); alert('Job published!');">
+            <div class="wb-input-group">
+                <label>Project Title</label>
+                <div class="wb-input-wrap"><i class="bi bi-briefcase-fill wb-input-icon"></i><input type="text" placeholder="Project title..." required /></div>
+            </div>
+            <div class="wb-input-group">
+                <label>Escrow Budget ($)</label>
+                <div class="wb-input-wrap"><i class="bi bi-currency-dollar wb-input-icon"></i><input type="number" placeholder="2500" required /></div>
+            </div>
+            <button type="submit" class="wb-btn wb-btn-orange wb-btn-full wb-interactive">Publish Job</button>
+        </form>
+    </div>
+</div>

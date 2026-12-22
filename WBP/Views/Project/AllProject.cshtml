@@ -1,0 +1,311 @@
+﻿@using System.Collections.Generic
+@using System.Linq
+@model IEnumerable<WBP.Models.Project>
+
+@{
+    ViewData["Title"] = "All Projects";
+    var items = Model?.ToList() ?? new List<WBP.Models.Project>();
+
+    string BadgeClass(string? status)
+    {
+        if (status == "Completed") return "green";
+        if (status == "In Progress") return "orange";
+        return "";
+    }
+}
+
+<style>
+    .wb-wrap {
+        max-width: 1120px;
+        margin: 20px auto 48px;
+        padding: 0 16px;
+        color: #eef4fc;
+    }
+
+    .wb-hero {
+        background: #0B2D59;
+        border: 2px solid rgba(8, 120, 232, 0.52);
+        border-radius: 18px;
+        padding: 22px 26px;
+        margin: 18px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        box-shadow: 0 12px 28px rgba(4, 16, 36, 0.42);
+    }
+
+        .wb-hero h1 {
+            margin: 0 0 4px;
+            font-size: 26px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .wb-hero p {
+            margin: 0;
+            color: #bfd0e6;
+            font-size: 0.9rem;
+        }
+
+    .wb-btns {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .wb-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 16px;
+        border-radius: 11px;
+        border: 2px solid transparent;
+        font-size: 0.86rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 0.18s ease, background-color 0.18s ease;
+    }
+
+        .wb-btn:hover {
+            transform: translateY(-2px);
+            color: #fff;
+        }
+
+    .wb-btn-orange {
+        background: #ff6a00;
+        border-color: #ff9418;
+        color: #fff;
+    }
+
+    .wb-btn-blue {
+        background: rgba(8,120,232,0.22);
+        border-color: rgba(8,120,232,0.65);
+        color: #8ccaff;
+        padding: 6px 11px;
+        font-size: 0.78rem;
+    }
+
+    .wb-btn-red {
+        background: rgba(229,72,77,0.16);
+        border-color: rgba(229,72,77,0.48);
+        color: #ff7b80;
+        padding: 6px 11px;
+        font-size: 0.78rem;
+    }
+
+    .wb-search {
+        width: 100%;
+        max-width: 340px;
+        padding: 9px 14px;
+        margin-bottom: 16px;
+        border-radius: 11px;
+        border: 1.8px solid rgba(8,120,232,0.45);
+        background: #071e3d;
+        color: #eef4fc;
+        font-size: 0.88rem;
+        outline: none;
+    }
+
+        .wb-search:focus {
+            border-color: #ff6a00;
+        }
+
+    .wb-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 14px;
+    }
+
+    .wb-card {
+        background: #0B2D59;
+        border: 1.8px solid rgba(8, 120, 232, 0.45);
+        border-radius: 16px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        box-shadow: 0 10px 22px rgba(4, 16, 36, 0.34);
+    }
+
+        .wb-card:hover {
+            border-color: #ff6a00;
+        }
+
+    .wb-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+        .wb-card-head h3 {
+            margin: 0;
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+    .wb-subname {
+        font-size: 0.8rem;
+        color: #ffb27a;
+        font-weight: 700;
+        margin-top: 2px;
+    }
+
+    .wb-chip {
+        padding: 3px 10px;
+        border-radius: 99px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: rgba(8,120,232,0.2);
+        border: 1px solid rgba(8,120,232,0.45);
+        color: #7cc1ff;
+        white-space: nowrap;
+    }
+
+        .wb-chip.orange {
+            background: rgba(255,106,0,0.18);
+            border-color: rgba(255,148,24,0.45);
+            color: #ffb27a;
+        }
+
+        .wb-chip.green {
+            background: rgba(16,185,129,0.18);
+            border-color: rgba(52,211,153,0.45);
+            color: #6ee7b7;
+        }
+
+    .wb-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        font-size: 0.8rem;
+        color: #bfd0e6;
+    }
+
+        .wb-meta i {
+            color: #ff9418;
+            margin-right: 4px;
+        }
+
+    .wb-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px dashed rgba(255,255,255,0.12);
+    }
+
+    .wb-empty {
+        background: #0B2D59;
+        border: 1.8px dashed rgba(8,120,232,0.5);
+        border-radius: 16px;
+        padding: 34px;
+        text-align: center;
+        color: #bfd0e6;
+    }
+</style>
+
+<div class="wb-wrap">
+    @await Html.PartialAsync("_TopBar")
+
+    <div class="wb-hero">
+        <div>
+            <h1>All Projects</h1>
+            <p>@items.Count project(s) found</p>
+        </div>
+        <div class="wb-btns">
+            <a asp-controller="Project" asp-action="Add" class="wb-btn wb-btn-orange">
+                <i class="bi bi-plus-circle-fill"></i><span>Add Project</span>
+            </a>
+        </div>
+    </div>
+
+    @if (!items.Any())
+    {
+        <div class="wb-empty">
+            <i class="bi bi-kanban" style="font-size:2rem; color:#ff9418;"></i>
+            <p style="margin:10px 0 14px;">No projects yet.</p>
+            <a asp-controller="Project" asp-action="Add" class="wb-btn wb-btn-orange">
+                <i class="bi bi-plus-circle-fill"></i><span>Create First Project</span>
+            </a>
+        </div>
+    }
+    else
+    {
+        <input id="projSearch" type="text" class="wb-search" placeholder="Search by title, name, status, or plan..." />
+
+        <div class="wb-grid" id="projGrid">
+            @foreach (var item in items)
+            {
+                var displayTitle = !string.IsNullOrWhiteSpace(item.Pro_Title)
+                    ? item.Pro_Title
+                    : (!string.IsNullOrWhiteSpace(item.Pro_Name) ? item.Pro_Name : "Untitled Project");
+
+                <div class="wb-card" data-search="@($"{item.Pro_Title} {item.Pro_Name} {item.Pro_Status} {item.Methodology}".ToLowerInvariant())">
+                    <div class="wb-card-head">
+                        <div>
+                            <h3>@displayTitle</h3>
+                            @if (!string.IsNullOrWhiteSpace(item.Pro_Name) && item.Pro_Name != displayTitle)
+                            {
+                                <div class="wb-subname">@item.Pro_Name</div>
+                            }
+                        </div>
+                        <span class="wb-chip @BadgeClass(item.Pro_Status)">
+                            @(string.IsNullOrWhiteSpace(item.Pro_Status) ? "Planning" : item.Pro_Status)
+                        </span>
+                    </div>
+
+                    <div class="wb-meta">
+                        <span>
+                            <i class="bi bi-cash-stack"></i>@(item.Pro_Budget.HasValue ? "$" + item.Pro_Budget.Value.ToString("0.00") : "TBD")
+                        </span>
+                        @if (!string.IsNullOrWhiteSpace(item.Methodology))
+                        {
+                            <span><i class="bi bi-diagram-3-fill"></i>@item.Methodology</span>
+                        }
+                        @if (item.Pro_CreatedAt.HasValue)
+                        {
+                            <span><i class="bi bi-calendar3"></i>@item.Pro_CreatedAt.Value.ToString("MMM dd, yyyy")</span>
+                        }
+                        @if (item.ContractID > 0)
+                        {
+                            <span><i class="bi bi-file-earmark-text-fill"></i>Contract #@item.ContractID</span>
+                        }
+                    </div>
+
+                    <div class="wb-actions">
+                        <a asp-controller="Project" asp-action="Details" asp-route-id="@item.ProjectID" class="wb-btn wb-btn-blue">
+                            <i class="bi bi-info-circle"></i><span>Details</span>
+                        </a>
+                        <a asp-controller="Project" asp-action="Edit" asp-route-id="@item.ProjectID" class="wb-btn wb-btn-blue">
+                            <i class="bi bi-pencil-square"></i><span>Edit</span>
+                        </a>
+                        <a asp-controller="Project" asp-action="Remove" asp-route-id="@item.ProjectID" class="wb-btn wb-btn-red"
+                           onclick="return confirm('Delete this project?');">
+                            <i class="bi bi-trash3"></i><span>Remove</span>
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<script>
+    (function () {
+        var search = document.getElementById('projSearch');
+        if (!search) return;
+        search.addEventListener('input', function () {
+            var q = search.value.trim().toLowerCase();
+            document.querySelectorAll('#projGrid .wb-card').forEach(function (card) {
+                var hay = card.getAttribute('data-search') || '';
+                card.style.display = hay.includes(q) ? 'flex' : 'none';
+            });
+        });
+    })();
+</script>

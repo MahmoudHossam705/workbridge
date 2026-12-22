@@ -1,0 +1,255 @@
+﻿@using System.Linq
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model WBP.Models.Message
+
+@{
+    ViewData["Title"] = "Add Message";
+    var clientSenders = ViewBag.ClientSenders as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var clientReceivers = ViewBag.ClientReceivers as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var freelancerSenders = ViewBag.FreelancerSenders as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var freelancerReceivers = ViewBag.FreelancerReceivers as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+}
+
+<style>
+    .wb-wrap {
+        max-width: 720px;
+        margin: 20px auto 48px;
+        padding: 0 16px;
+        color: #eef4fc;
+    }
+
+    .wb-hero {
+        background: #0B2D59;
+        border: 2px solid rgba(8,120,232,0.52);
+        border-radius: 18px;
+        padding: 20px 24px;
+        margin: 18px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        box-shadow: 0 12px 28px rgba(4,16,36,0.42);
+    }
+
+        .wb-hero h1 {
+            margin: 0 0 4px;
+            font-size: 24px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .wb-hero p {
+            margin: 0;
+            color: #bfd0e6;
+            font-size: 0.88rem;
+        }
+
+    .wb-card {
+        background: #0B2D59;
+        border: 2px solid rgba(8,120,232,0.52);
+        border-radius: 18px;
+        padding: 24px;
+        box-shadow: 0 14px 32px rgba(4,16,36,0.42);
+    }
+
+    .wb-row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .wb-field {
+        margin-bottom: 14px;
+    }
+
+    .wb-label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+        color: #d6e2f0;
+    }
+
+    .wb-req {
+        color: #ff6a00;
+    }
+
+    .wb-select, .wb-textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 11px;
+        border: 1.8px solid rgba(8,120,232,0.45);
+        background: #071e3d;
+        color: #eef4fc;
+        font-size: 0.9rem;
+        font-weight: 600;
+        outline: none;
+    }
+
+    .wb-textarea {
+        min-height: 110px;
+        resize: vertical;
+    }
+
+        .wb-select:focus, .wb-textarea:focus {
+            border-color: #ff6a00;
+            box-shadow: 0 0 0 4px rgba(255,106,0,0.2);
+        }
+
+    .wb-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.86rem;
+        color: #d6e2f0;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .wb-err {
+        display: block;
+        color: #ff7b80;
+        font-size: 0.78rem;
+        margin-top: 4px;
+        font-weight: 600;
+    }
+
+        .wb-err.field-validation-valid {
+            display: none;
+        }
+
+    .wb-validation {
+        background: rgba(229,72,77,0.14);
+        border: 1px solid rgba(229,72,77,0.5);
+        color: #ff8b8f;
+        padding: 10px 14px;
+        border-radius: 11px;
+        margin-bottom: 16px;
+        font-size: 0.85rem;
+    }
+
+        .wb-validation.validation-summary-valid {
+            display: none;
+        }
+
+    .wb-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .wb-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 18px;
+        border-radius: 11px;
+        border: 2px solid transparent;
+        font-size: 0.88rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .wb-btn-orange {
+        background: #ff6a00;
+        border-color: #ff9418;
+        color: #fff;
+    }
+
+    .wb-btn-ghost {
+        background: rgba(255,255,255,0.08);
+        border-color: rgba(255,255,255,0.22);
+        color: #fff;
+    }
+
+    @@media (max-width: 600px) {
+        .wb-row-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="wb-wrap">
+    @await Html.PartialAsync("_TopBar")
+
+    <div class="wb-hero">
+        <div>
+            <h1>Add Message</h1>
+            <p>Send a message or record an incoming client message.</p>
+        </div>
+        <a asp-controller="Message" asp-action="AllMessage" class="wb-btn wb-btn-ghost">
+            <i class="bi bi-chat-dots"></i><span>Back to Chats</span>
+        </a>
+    </div>
+
+    <div class="wb-card">
+        <form asp-controller="Message" asp-action="Add" method="post">
+            <div asp-validation-summary="ModelOnly" class="wb-validation"></div>
+
+            <div class="wb-row-2">
+                <div class="wb-field">
+                    <label asp-for="Sender_Freelancer_ID" class="wb-label">Sender Freelancer</label>
+                    <select asp-for="Sender_Freelancer_ID" asp-items="freelancerSenders" class="wb-select">
+                        <option value="">-- None --</option>
+                    </select>
+                    <span asp-validation-for="Sender_Freelancer_ID" class="wb-err"></span>
+                </div>
+                <div class="wb-field">
+                    <label asp-for="Receiver_Client_ID" class="wb-label">Receiver Client</label>
+                    <select asp-for="Receiver_Client_ID" asp-items="clientReceivers" class="wb-select">
+                        <option value="">-- None --</option>
+                    </select>
+                    <span asp-validation-for="Receiver_Client_ID" class="wb-err"></span>
+                </div>
+            </div>
+
+            <div class="wb-row-2">
+                <div class="wb-field">
+                    <label asp-for="Sender_Client_ID" class="wb-label">Sender Client (Incoming)</label>
+                    <select asp-for="Sender_Client_ID" asp-items="clientSenders" class="wb-select">
+                        <option value="">-- None --</option>
+                    </select>
+                    <span asp-validation-for="Sender_Client_ID" class="wb-err"></span>
+                </div>
+                <div class="wb-field">
+                    <label asp-for="Receiver_Freelancer_ID" class="wb-label">Receiver Freelancer (Incoming)</label>
+                    <select asp-for="Receiver_Freelancer_ID" asp-items="freelancerReceivers" class="wb-select">
+                        <option value="">-- None --</option>
+                    </select>
+                    <span asp-validation-for="Receiver_Freelancer_ID" class="wb-err"></span>
+                </div>
+            </div>
+
+            <div class="wb-field">
+                <label asp-for="MSG_Content" class="wb-label">Message <span class="wb-req">*</span></label>
+                <textarea asp-for="MSG_Content" class="wb-textarea" placeholder="Write message content..." required></textarea>
+                <span asp-validation-for="MSG_Content" class="wb-err"></span>
+            </div>
+
+            <div class="wb-field">
+                <label class="wb-check">
+                    <input asp-for="MSG_IsRead" type="checkbox" />
+                    <span>Mark as read</span>
+                </label>
+            </div>
+
+            <div class="wb-actions">
+                <button type="submit" class="wb-btn wb-btn-orange">
+                    <i class="bi bi-send-fill"></i><span>Save Message</span>
+                </button>
+                <a asp-controller="Message" asp-action="AllMessage" class="wb-btn wb-btn-ghost">
+                    <i class="bi bi-x-lg"></i><span>Cancel</span>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

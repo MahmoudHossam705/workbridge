@@ -1,0 +1,301 @@
+﻿@model WBP.Models.Skill
+
+@{
+    ViewData["Title"] = "Skill Details";
+    var levelVal = Model.Proficiency_level ?? "";
+    string badgeClass = levelVal switch
+    {
+        "Beginner" => "sk-badge-beginner",
+        "Intermediate" => "sk-badge-intermediate",
+        "Advanced" => "sk-badge-advanced",
+        _ => "sk-badge-empty"
+    };
+    int levelPct = levelVal switch
+    {
+        "Beginner" => 33,
+        "Intermediate" => 66,
+        "Advanced" => 100,
+        _ => 0
+    };
+    string gaugeColor = levelVal switch
+    {
+        "Beginner" => "#10b981",
+        "Intermediate" => "#ff9418",
+        "Advanced" => "#e5484d",
+        _ => "#64748b"
+    };
+    double circumference = 276.46;
+    double targetOffset = circumference * (1 - levelPct / 100.0);
+    var offsetStr = targetOffset.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    var circStr = circumference.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="sk-doodles" aria-hidden="true">
+    <div class="sk-doodle d1 wb-doodle-item" data-speed="20" data-rot="-8">
+        <span class="sk-doodle-inner"><i class="bi bi-patch-check-fill"></i></span>
+    </div>
+    <div class="sk-doodle d2 blue wb-doodle-item" data-speed="-18" data-rot="10">
+        <span class="sk-doodle-inner"><i class="bi bi-lightning-charge-fill"></i></span>
+    </div>
+    <div class="sk-doodle d3 blue wb-doodle-item" data-speed="16" data-rot="6">
+        <span class="sk-doodle-inner"><i class="bi bi-award-fill"></i></span>
+    </div>
+    <div class="sk-doodle d4 wb-doodle-item" data-speed="-22" data-rot="-6">
+        <span class="sk-doodle-inner"><i class="bi bi-shield-fill-check"></i></span>
+    </div>
+</div>
+
+<div class="sk-top-wrap">
+    @await Html.PartialAsync("_TopBar")
+</div>
+
+<div class="sk-shell">
+    <!-- Hero Banner -->
+    <div class="sk-hero">
+        <div class="sk-hero-left">
+            <div class="sk-hero-brand">
+                <span class="sk-pill">
+                    <span class="sk-pill-dot"></span>
+                    <span>SKILL PROFILE &middot; #@Model.SkillID</span>
+                </span>
+            </div>
+            <h1>@Model.NameSkill</h1>
+            <p>@(string.IsNullOrEmpty(Model.Category) ? "Uncategorized skill entry" : Model.Category + " skill inside WorkBridge")</p>
+            <div class="sk-hero-actions">
+                <a asp-action="Edit" asp-route-id="@Model.SkillID" class="sk-btn sk-btn-orange wb-interactive">
+                    <i class="bi bi-pencil-square"></i>
+                    <span>Edit Skill</span>
+                </a>
+                <a asp-action="AllSkill" class="sk-btn sk-btn-ghost wb-interactive">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Back to List</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Interactive Mouse-Reactive Shield SVG Graphic -->
+        <div class="sk-hero-art" aria-label="Interactive verified shield graphic">
+            <svg id="skDetailsSvg" class="sk-interactive-svg wb-interactive" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle id="skShieldRing" cx="92" cy="60" r="46" stroke="#0878E8" stroke-width="2.2" stroke-dasharray="6 6" opacity="0.75" />
+
+                <g id="skShieldBody" style="cursor:pointer;">
+                    <path d="M92 18L128 32V62C128 84 111 98 92 105C73 98 56 84 56 62V32L92 18Z"
+                          fill="#071e3d" stroke="#FF9418" stroke-width="3" />
+                </g>
+
+                <g id="skShieldCheckWrap" style="cursor:pointer;">
+                    <path id="skShieldCheck" d="M77 61L88 72L109 49"
+                          stroke="#34d399" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <div class="sk-details-grid">
+        <!-- Info Card -->
+        <div class="sk-card">
+            <div class="sk-card-head">
+                <h3><i class="bi bi-info-circle-fill"></i> Skill Information</h3>
+            </div>
+
+            <div class="sk-attr-list">
+                <div class="sk-attr-item wb-interactive">
+                    <div class="sk-attr-icon"><i class="bi bi-hash"></i></div>
+                    <div>
+                        <small>Skill ID</small>
+                        <strong>#@Model.SkillID</strong>
+                    </div>
+                </div>
+
+                <div class="sk-attr-item wb-interactive">
+                    <div class="sk-attr-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+                    <div>
+                        <small>Skill Name</small>
+                        <strong>@Model.NameSkill</strong>
+                    </div>
+                </div>
+
+                <div class="sk-attr-item wb-interactive">
+                    <div class="sk-attr-icon"><i class="bi bi-tag-fill"></i></div>
+                    <div>
+                        <small>Category</small>
+                        <strong>@(string.IsNullOrEmpty(Model.Category) ? "—" : Model.Category)</strong>
+                    </div>
+                </div>
+
+                <div class="sk-attr-item wb-interactive">
+                    <div class="sk-attr-icon"><i class="bi bi-bar-chart-fill"></i></div>
+                    <div>
+                        <small>Proficiency Level</small>
+                        @if (!string.IsNullOrEmpty(levelVal))
+                        {
+                            <span class="sk-badge @badgeClass">@levelVal</span>
+                        }
+                        else
+                        {
+                            <span class="sk-badge sk-badge-empty">—</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Animated Proficiency Gauge Card -->
+        <aside class="sk-card sk-gauge-card">
+            <div class="sk-card-head" style="justify-content:center;">
+                <h3><i class="bi bi-speedometer2"></i> Proficiency Meter</h3>
+            </div>
+
+            <div class="sk-gauge-wrap">
+                <svg viewBox="0 0 110 110">
+                    <circle class="sk-gauge-bg" cx="55" cy="55" r="44"></circle>
+                    <circle id="skGaugeArc"
+                            class="sk-gauge-fill"
+                            cx="55"
+                            cy="55"
+                            r="44"
+                            stroke="@gaugeColor"
+                            stroke-dasharray="@circStr"
+                            stroke-dashoffset="@circStr"
+                            data-target-offset="@offsetStr"></circle>
+                </svg>
+                <div class="sk-gauge-center">
+                    <strong>@levelPct%</strong>
+                    <span>@(string.IsNullOrEmpty(levelVal) ? "Not Set" : levelVal)</span>
+                </div>
+            </div>
+
+            <p style="font-size:0.84rem; color:var(--text-muted,#9fb0c7); margin:0;">
+                @(levelVal == "Advanced"
+                    ? "Expert command ready for complex client projects."
+                    : levelVal == "Intermediate"
+                        ? "Solid working mastery across real-world deliverables."
+                        : levelVal == "Beginner"
+                            ? "Foundational knowledge — keep leveling up!"
+                            : "Edit this skill to assign a proficiency level.")
+            </p>
+        </aside>
+    </div>
+</div>
+
+<script>
+    (function () {
+        // 1. Gauge Arc Animation
+        var arc = document.getElementById('skGaugeArc');
+        if (arc) {
+            requestAnimationFrame(function () {
+                setTimeout(function () {
+                    arc.style.strokeDashoffset = arc.dataset.targetOffset;
+                }, 120);
+            });
+        }
+
+        // 2. Mouse-Reactive Shield SVG Graphic (3D Tilt + Dual-Layer Parallax + Checkmark Redraw on Click)
+        var svg = document.getElementById('skDetailsSvg');
+        var ring = document.getElementById('skShieldRing');
+        var body = document.getElementById('skShieldBody');
+        var checkWrap = document.getElementById('skShieldCheckWrap');
+        var checkPath = document.getElementById('skShieldCheck');
+
+        if (!svg || !ring || !body || !checkWrap) return;
+
+        var checkLen = checkPath && checkPath.getTotalLength ? checkPath.getTotalLength() : 50;
+        if (checkPath) {
+            checkPath.style.strokeDasharray = checkLen;
+            checkPath.style.strokeDashoffset = '0';
+        }
+
+        var currentAngle = 0, targetAngle = 0, spinBoost = 0;
+        var tiltX = 0, tiltY = 0, targetTiltX = 0, targetTiltY = 0;
+        var bx = 0, by = 0, tbx = 0, tby = 0;
+        var cxOff = 0, cyOff = 0, tcx = 0, tcy = 0;
+        var pulseBoost = 0;
+        var isHovering = false;
+
+        svg.addEventListener('mouseenter', function () {
+            isHovering = true;
+            svg.classList.add('is-hovered');
+        });
+
+        svg.addEventListener('mouseleave', function () {
+            isHovering = false;
+            svg.classList.remove('is-hovered');
+        });
+
+        svg.addEventListener('click', function () {
+            spinBoost += 260;
+            pulseBoost = 0.14;
+
+            if (checkPath) {
+                checkPath.style.transition = 'none';
+                checkPath.style.strokeDashoffset = String(checkLen);
+                checkPath.style.filter = 'drop-shadow(0 0 12px rgba(52, 211, 153, 0.95))';
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () {
+                        checkPath.style.transition = 'stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1)';
+                        checkPath.style.strokeDashoffset = '0';
+                    });
+                });
+                setTimeout(function () { checkPath.style.filter = ''; }, 580);
+            }
+        });
+
+        window.addEventListener('mousemove', function (e) {
+            var rect = svg.getBoundingClientRect();
+            var centerX = rect.left + rect.width * (92 / 180);
+            var centerY = rect.top + rect.height * (60 / 120);
+
+            var dx = e.clientX - centerX;
+            var dy = e.clientY - centerY;
+            var dist = Math.hypot(dx, dy);
+            var rad = Math.atan2(dy, dx);
+
+            targetAngle = rad * (180 / Math.PI);
+
+            var bodyMag = Math.min(4.5, dist / 60);
+            tbx = Math.cos(rad) * bodyMag;
+            tby = Math.sin(rad) * bodyMag;
+
+            var checkMag = Math.min(9, dist / 38);
+            tcx = Math.cos(rad) * checkMag;
+            tcy = Math.sin(rad) * checkMag;
+
+            var normX = (e.clientX / window.innerWidth) * 2 - 1;
+            var normY = (e.clientY / window.innerHeight) * 2 - 1;
+
+            targetTiltY = normX * 18;
+            targetTiltX = -normY * 16;
+        });
+
+        function animateSvg() {
+            var delta = (targetAngle + spinBoost) - currentAngle;
+            while (delta > 180) delta -= 360;
+            while (delta < -180) delta += 360;
+            currentAngle += delta * 0.14;
+            spinBoost *= 0.92;
+            ring.setAttribute('transform', 'rotate(' + currentAngle.toFixed(2) + ' 92 60)');
+
+            bx += (tbx - bx) * 0.16;
+            by += (tby - by) * 0.16;
+            pulseBoost *= 0.85;
+            var bodyScale = (isHovering ? 1.04 : 1) + pulseBoost;
+            body.setAttribute(
+                'transform',
+                'translate(' + (92 + bx).toFixed(2) + ' ' + (61 + by).toFixed(2) + ') scale(' + bodyScale.toFixed(3) + ') translate(-92 -61)'
+            );
+
+            cxOff += (tcx - cxOff) * 0.2;
+            cyOff += (tcy - cyOff) * 0.2;
+            checkWrap.setAttribute('transform', 'translate(' + cxOff.toFixed(2) + ' ' + cyOff.toFixed(2) + ')');
+
+            tiltX += (targetTiltX - tiltX) * 0.14;
+            tiltY += (targetTiltY - tiltY) * 0.14;
+            var svgScale = isHovering ? 1.07 : 1;
+            svg.style.transform =
+                'perspective(600px) rotateX(' + tiltX.toFixed(2) + 'deg) rotateY(' + tiltY.toFixed(2) + 'deg) scale(' + svgScale + ')';
+
+            requestAnimationFrame(animateSvg);
+        }
+        animateSvg();
+    })();
+</script>

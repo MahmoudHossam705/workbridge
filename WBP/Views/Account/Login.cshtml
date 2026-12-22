@@ -1,0 +1,166 @@
+﻿@{
+    ViewData["Title"] = "Sign In";
+}
+
+<div class="wb-auth-canvas">
+    <!-- Top Bar (Logo + Back to Home + Theme Toggle) -->
+    <header class="wb-auth-topbar">
+        <a asp-controller="Home" asp-action="Index" class="wb-brand-box wb-interactive">
+            <img src="~/images/workbridge-logo.jpg"
+                 onerror="this.onerror=null;this.src='/images/workbridge-logo.png';"
+                 alt="workbridge"
+                 class="wb-brand-logo-transparent" />
+            <span class="wb-brand-name">workbridge</span>
+        </a>
+
+        <div class="wb-nav-controls">
+            <button type="button"
+                    id="wbThemeToggle"
+                    class="wb-theme-btn wb-interactive"
+                    title="Switch Dark / Light Mode"
+                    aria-label="Toggle Theme">
+                <i class="bi bi-moon-stars-fill" id="wbThemeIcon"></i>
+            </button>
+
+            <a asp-controller="Home" asp-action="Index" class="wb-btn wb-btn-surface wb-interactive">
+                <i class="bi bi-arrow-left"></i>
+                <span>Home</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Main Auth Container -->
+    <main class="wb-auth-stage">
+        <div class="wb-auth-box-wrap">
+
+            <!-- الشخصية الكرتونية التفاعلية فوق الكارت -->
+            <div class="wb-mascot-wrapper">
+                <div class="wb-mascot-bubble" id="wbMascotBubble">
+                    <i class="bi bi-eye-fill"></i>
+                    <span>Ready to sign in!</span>
+                </div>
+
+                <svg id="wbMascotSvg" class="wb-mascot-svg" viewBox="0 0 200 135" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- هوائي علوي -->
+                    <line x1="100" y1="24" x2="100" y2="10" stroke="#0B2D59" stroke-width="4.5" stroke-linecap="round" />
+                    <circle cx="100" cy="8" r="6" fill="#FF9418" stroke="#0B2D59" stroke-width="3.5" />
+
+                    <!-- أذنان جانبيتان -->
+                    <rect x="26" y="56" width="16" height="32" rx="8" fill="#FF9418" stroke="#0B2D59" stroke-width="4" />
+                    <rect x="158" y="56" width="16" height="32" rx="8" fill="#FF9418" stroke="#0B2D59" stroke-width="4" />
+
+                    <!-- الرأس الكرتوني -->
+                    <rect x="38" y="22" width="124" height="102" rx="46" fill="#0878E8" stroke="#0B2D59" stroke-width="4.5" />
+
+                    <!-- قناع الوجه الأبيض -->
+                    <rect x="50" y="44" width="100" height="64" rx="30" fill="#FFFFFF" stroke="#0B2D59" stroke-width="3.5" />
+
+                    <!-- العين اليسرى -->
+                    <g class="wb-eye-socket" data-cx="77" data-cy="72">
+                        <circle cx="77" cy="72" r="16" fill="#F5F7FA" stroke="#0B2D59" stroke-width="3.5" />
+                        <g class="wb-mascot-pupil">
+                            <circle cx="77" cy="72" r="8" fill="#0B2D59" />
+                            <circle cx="74" cy="69" r="3" fill="#FFFFFF" />
+                        </g>
+                    </g>
+
+                    <!-- العين اليمنى -->
+                    <g class="wb-eye-socket" data-cx="123" data-cy="72">
+                        <circle cx="123" cy="72" r="16" fill="#F5F7FA" stroke="#0B2D59" stroke-width="3.5" />
+                        <g class="wb-mascot-pupil">
+                            <circle cx="123" cy="72" r="8" fill="#0B2D59" />
+                            <circle cx="120" cy="69" r="3" fill="#FFFFFF" />
+                        </g>
+                    </g>
+
+                    <!-- الأنف والفم -->
+                    <polygon points="100,82 94,90 106,90" fill="#FF9418" stroke="#0B2D59" stroke-width="2.5" stroke-linejoin="round" />
+                    <path d="M91 96C95 101 105 101 109 96" stroke="#0B2D59" stroke-width="3.5" stroke-linecap="round" />
+
+                    <!-- اليد اليسرى (تتحرك لتغطي العين اليسرى عند Show Password) -->
+                    <g class="wb-mascot-hand wb-hand-left">
+                        <rect x="34" y="98" width="40" height="34" rx="16" fill="#FF9418" stroke="#0B2D59" stroke-width="4" />
+                        <line x1="47" y1="100" x2="47" y2="112" stroke="#0B2D59" stroke-width="3" stroke-linecap="round" />
+                        <line x1="60" y1="100" x2="60" y2="112" stroke="#0B2D59" stroke-width="3" stroke-linecap="round" />
+                    </g>
+
+                    <!-- اليد اليمنى (تتحرك لتغطي العين اليمنى عند Show Password) -->
+                    <g class="wb-mascot-hand wb-hand-right">
+                        <rect x="126" y="98" width="40" height="34" rx="16" fill="#FF9418" stroke="#0B2D59" stroke-width="4" />
+                        <line x1="140" y1="100" x2="140" y2="112" stroke="#0B2D59" stroke-width="3" stroke-linecap="round" />
+                        <line x1="153" y1="100" x2="153" y2="112" stroke="#0B2D59" stroke-width="3" stroke-linecap="round" />
+                    </g>
+                </svg>
+            </div>
+
+            <!-- كارت تسجيل الدخول -->
+            <div class="wb-auth-card">
+                <div class="wb-auth-header">
+                    <span class="wb-eyebrow-pill">
+                        <i class="bi bi-shield-lock-fill"></i>
+                        <span>MEMBER ACCESS</span>
+                    </span>
+                    <h1>Welcome Back</h1>
+                    <p>Sign in to manage your contracts, milestones, and proposals.</p>
+                </div>
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="wb-auth-alert">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span>@ViewBag.Error</span>
+                    </div>
+                }
+
+                <form asp-controller="Account" asp-action="Login" method="post" class="wb-auth-form">
+                    @Html.AntiForgeryToken()
+
+                    <div class="wb-input-group">
+                        <label for="loginEmail">Email Address</label>
+                        <div class="wb-input-wrap">
+                            <i class="bi bi-envelope-fill wb-input-icon"></i>
+                            <input type="email"
+                                   id="loginEmail"
+                                   name="email"
+                                   placeholder="name@workbridge.io"
+                                   required />
+                        </div>
+                    </div>
+
+                    <div class="wb-input-group">
+                        <label for="loginPassword">Password</label>
+                        <div class="wb-input-wrap">
+                            <i class="bi bi-key-fill wb-input-icon"></i>
+                            <input type="password"
+                                   id="loginPassword"
+                                   name="password"
+                                   class="wb-password-field"
+                                   placeholder="Enter your password"
+                                   required />
+                            <button type="button"
+                                    class="wb-pass-toggle wb-interactive"
+                                    onclick="togglePasswordVisibility('loginPassword', this)"
+                                    title="Show / Hide Password"
+                                    aria-label="Toggle Password Visibility">
+                                <i class="bi bi-eye-fill"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="wb-btn wb-btn-orange wb-btn-lg wb-btn-full wb-interactive">
+                        <span>Sign In to Workspace</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+                </form>
+
+                <div class="wb-auth-footer">
+                    <span>New to WorkBridge?</span>
+                    <a asp-controller="Account" asp-action="Register" class="wb-auth-link wb-interactive">
+                        Join Us Now <i class="bi bi-arrow-up-right"></i>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>

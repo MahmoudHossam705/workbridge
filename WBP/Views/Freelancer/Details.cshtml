@@ -1,0 +1,71 @@
+﻿@model WBP.Models.Freelancer
+
+@{
+    ViewData["Title"] = "Freelancer Details";
+}
+
+<div class="container mb-3">
+    @await Html.PartialAsync("_TopBar")
+</div>
+
+<div class="container mt-4 mb-5">
+
+    <!-- Header: Name -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@Model.FR_FirstName @Model.FR_LastName</h2>
+    </div>
+
+    <!-- Contact & Rate -->
+    <div class="card mb-4">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">Contact & Rate</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <strong>Email:</strong> @Model.FR_Email
+                </div>
+                <div class="col-md-6 mb-3">
+                    <strong>Hourly Rate:</strong>
+                    @(Model.HourlyRate.HasValue ? "$" + Model.HourlyRate.Value.ToString("0.00") + " / hr" : "—")
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phones -->
+    <div class="card mb-4">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">Phones</h5>
+        </div>
+        <div class="card-body">
+            @if (Model.Freelancer_Phones != null && Model.Freelancer_Phones.Any())
+            {
+                <ul class="list-group mb-3">
+                    @foreach (var p in Model.Freelancer_Phones)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            @p.Phone
+                            <form asp-action="RemovePhone" method="post" style="display:inline;">
+                                <input type="hidden" name="freelancerId" value="@Model.FreelancerID" />
+                                <input type="hidden" name="phone" value="@p.Phone" />
+                                <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="text-muted">No phones added yet.</p>
+            }
+
+            <form asp-action="AddPhone" method="post" class="d-flex gap-2">
+                <input type="hidden" name="freelancerId" value="@Model.FreelancerID" />
+                <input type="text" name="phone" class="form-control" placeholder="Add new phone..." required />
+                <button type="submit" class="btn btn-success">Add Phone</button>
+            </form>
+        </div>
+    </div>
+
+</div>

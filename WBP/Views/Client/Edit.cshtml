@@ -1,0 +1,35 @@
+﻿@model WBP.Models.Client
+@{
+    ViewData["Title"] = "Edit Client Profile";
+}
+<div style="max-width:740px;margin:20px auto 48px;padding:0 16px;color:#eef4fc;">
+    @await Html.PartialAsync("_TopBar")
+    <div style="background:#0B2D59;border:2px solid rgba(8,120,232,.52);border-radius:18px;padding:24px;margin-top:18px;">
+        <h2 style="margin:0 0 16px;color:#fff;font-weight:800;">Edit Client Profile</h2>
+        <form asp-action="Edit" method="post">
+            <input type="hidden" asp-for="ClientID" />
+            <div asp-validation-summary="All" style="color:#ff8b8f;margin-bottom:12px;"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+                <div>
+                    <label asp-for="C_FirstName">First Name *</label>
+                    <input asp-for="C_FirstName" required style="width:100%;padding:10px;border-radius:10px;border:1.5px solid rgba(8,120,232,.45);background:#071e3d;color:#fff;" />
+                </div>
+                <div>
+                    <label asp-for="C_LastName">Last Name *</label>
+                    <input asp-for="C_LastName" required style="width:100%;padding:10px;border-radius:10px;border:1.5px solid rgba(8,120,232,.45);background:#071e3d;color:#fff;" />
+                </div>
+            </div>
+            <div style="margin-bottom:12px;">
+                <label asp-for="ClntEmail">Email *</label>
+                <input asp-for="ClntEmail" type="email" required style="width:100%;padding:10px;border-radius:10px;border:1.5px solid rgba(8,120,232,.45);background:#071e3d;color:#fff;" />
+            </div>
+            <div style="margin-bottom:18px;">
+                <label asp-for="CompanyName">Company Name</label>
+                <input asp-for="CompanyName" style="width:100%;padding:10px;border-radius:10px;border:1.5px solid rgba(8,120,232,.45);background:#071e3d;color:#fff;" />
+            </div>
+            <button type="submit" style="padding:10px 18px;border-radius:10px;border:0;background:#ff6a00;color:#fff;font-weight:700;cursor:pointer;">Save Changes</button>
+            <a asp-controller="Freelancer" asp-action="Dashboard" asp-route-entity="ClientProfile"
+               style="padding:10px 18px;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-weight:700;text-decoration:none;margin-left:8px;">Cancel</a>
+        </form>
+    </div>
+</div>

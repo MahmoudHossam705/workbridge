@@ -1,0 +1,242 @@
+﻿@using System.Linq
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model WBP.Models.Proposal
+
+@{
+    ViewData["Title"] = "Add Proposal";
+    var jobs = ViewBag.Jobs as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var hasJobs = jobs.Any();
+}
+
+<style>
+    .wb-wrap {
+        max-width: 780px;
+        margin: 20px auto 48px;
+        padding: 0 16px;
+        color: #eef4fc;
+    }
+
+    .wb-hero {
+        background: #0B2D59;
+        border: 2px solid rgba(8, 120, 232, 0.52);
+        border-radius: 18px;
+        padding: 20px 24px;
+        margin: 18px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        box-shadow: 0 12px 28px rgba(4, 16, 36, 0.42);
+    }
+
+        .wb-hero h1 {
+            margin: 0 0 4px;
+            font-size: 24px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .wb-hero p {
+            margin: 0;
+            color: #bfd0e6;
+            font-size: 0.88rem;
+        }
+
+    .wb-card {
+        background: #0B2D59;
+        border: 2px solid rgba(8, 120, 232, 0.52);
+        border-radius: 18px;
+        padding: 24px;
+        box-shadow: 0 14px 32px rgba(4, 16, 36, 0.42);
+    }
+
+    .wb-row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .wb-field {
+        margin-bottom: 14px;
+    }
+
+    .wb-label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+        color: #d6e2f0;
+    }
+
+    .wb-req {
+        color: #ff6a00;
+    }
+
+    .wb-input, .wb-select, .wb-textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 11px;
+        border: 1.8px solid rgba(8, 120, 232, 0.45);
+        background: #071e3d;
+        color: #eef4fc;
+        font-size: 0.9rem;
+        font-weight: 600;
+        outline: none;
+    }
+
+    .wb-textarea {
+        min-height: 120px;
+        resize: vertical;
+        line-height: 1.5;
+    }
+
+        .wb-input:focus, .wb-select:focus, .wb-textarea:focus {
+            border-color: #ff6a00;
+            box-shadow: 0 0 0 4px rgba(255, 106, 0, 0.2);
+        }
+
+    .wb-err {
+        display: block;
+        color: #ff7b80;
+        font-size: 0.78rem;
+        margin-top: 4px;
+        font-weight: 600;
+    }
+
+        .wb-err.field-validation-valid {
+            display: none;
+        }
+
+    .wb-validation {
+        background: rgba(229,72,77,0.14);
+        border: 1px solid rgba(229,72,77,0.5);
+        color: #ff8b8f;
+        padding: 10px 14px;
+        border-radius: 11px;
+        margin-bottom: 16px;
+        font-size: 0.85rem;
+    }
+
+        .wb-validation.validation-summary-valid {
+            display: none;
+        }
+
+    .wb-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .wb-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 18px;
+        border-radius: 11px;
+        border: 2px solid transparent;
+        font-size: 0.88rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .wb-btn-orange {
+        background: #ff6a00;
+        border-color: #ff9418;
+        color: #fff;
+    }
+
+    .wb-btn-ghost {
+        background: rgba(255,255,255,0.08);
+        border-color: rgba(255,255,255,0.22);
+        color: #fff;
+    }
+
+    @@media (max-width: 640px) {
+        .wb-row-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="wb-wrap">
+    @await Html.PartialAsync("_TopBar")
+
+    <div class="wb-hero">
+        <div>
+            <h1>Add Proposal</h1>
+            <p>Submit a new proposal.</p>
+        </div>
+        <a asp-controller="Proposal" asp-action="AllProposal" class="wb-btn wb-btn-ghost">
+            <i class="bi bi-list-ul"></i><span>All Proposals</span>
+        </a>
+    </div>
+
+    <div class="wb-card">
+        <form asp-controller="Proposal" asp-action="Add" method="post">
+            <div asp-validation-summary="ModelOnly" class="wb-validation"></div>
+
+            <div class="wb-row-2">
+                <div class="wb-field">
+                    <label asp-for="Job_ID" class="wb-label">Job <span class="wb-req">*</span></label>
+                    <select asp-for="Job_ID" asp-items="jobs" class="wb-select" required>
+                        <option value="">-- Select a Job --</option>
+                    </select>
+                    @if (!hasJobs)
+                    {
+                        <span class="wb-err" style="display:block; color:#ffb27a;">
+                            No jobs found in the database yet. Add a job first before creating a proposal.
+                        </span>
+                    }
+                    <span asp-validation-for="Job_ID" class="wb-err"></span>
+                </div>
+                <div class="wb-field">
+                    <label asp-for="Bid_Amount" class="wb-label">Bid Amount ($)</label>
+                    <input asp-for="Bid_Amount" type="number" step="0.01" min="0" class="wb-input" placeholder="1200.00" />
+                    <span asp-validation-for="Bid_Amount" class="wb-err"></span>
+                </div>
+            </div>
+
+            <div class="wb-row-2">
+                <div class="wb-field">
+                    <label asp-for="Proposal_Status" class="wb-label">Status</label>
+                    <select asp-for="Proposal_Status" class="wb-select">
+                        <option value="Draft">Draft</option>
+                        <option value="Sent">Sent</option>
+                        <option value="Accepted">Accepted</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                    <span asp-validation-for="Proposal_Status" class="wb-err"></span>
+                </div>
+                <div class="wb-field">
+                    <label asp-for="Submission_Date" class="wb-label">Submission Date</label>
+                    <input asp-for="Submission_Date" type="date" class="wb-input" />
+                    <span asp-validation-for="Submission_Date" class="wb-err"></span>
+                </div>
+            </div>
+
+            <div class="wb-field">
+                <label asp-for="Cover_Letter" class="wb-label">Cover Letter</label>
+                <textarea asp-for="Cover_Letter" class="wb-textarea" placeholder="Brief hook, scope, and call to action..."></textarea>
+                <span asp-validation-for="Cover_Letter" class="wb-err"></span>
+            </div>
+
+            <div class="wb-actions">
+                <button type="submit" class="wb-btn wb-btn-orange">
+                    <i class="bi bi-check2-circle"></i><span>Save Proposal</span>
+                </button>
+                <a asp-controller="Proposal" asp-action="AllProposal" class="wb-btn wb-btn-ghost">
+                    <i class="bi bi-x-lg"></i><span>Cancel</span>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

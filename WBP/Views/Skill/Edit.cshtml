@@ -1,0 +1,351 @@
+﻿@model WBP.Models.Skill
+
+@{
+    ViewData["Title"] = "Edit Skill";
+}
+
+<div class="sk-doodles" aria-hidden="true">
+    <div class="sk-doodle d1 wb-doodle-item" data-speed="22" data-rot="-8">
+        <span class="sk-doodle-inner"><i class="bi bi-sliders2"></i></span>
+    </div>
+    <div class="sk-doodle d2 blue wb-doodle-item" data-speed="-18" data-rot="12">
+        <span class="sk-doodle-inner"><i class="bi bi-gear-fill"></i></span>
+    </div>
+    <div class="sk-doodle d3 blue wb-doodle-item" data-speed="16" data-rot="6">
+        <span class="sk-doodle-inner"><i class="bi bi-pencil-square"></i></span>
+    </div>
+    <div class="sk-doodle d4 wb-doodle-item" data-speed="-20" data-rot="-6">
+        <span class="sk-doodle-inner"><i class="bi bi-lightning-charge-fill"></i></span>
+    </div>
+</div>
+
+<div class="sk-top-wrap">
+    @await Html.PartialAsync("_TopBar")
+</div>
+
+<div class="sk-shell">
+    <!-- Hero Banner -->
+    <div class="sk-hero" id="skEditHero">
+        <div class="sk-hero-left">
+            <div class="sk-hero-brand">
+                <span class="sk-pill">
+                    <span class="sk-pill-dot"></span>
+                    <span>EDIT SKILL &middot; #@Model.SkillID</span>
+                </span>
+            </div>
+            <h1>Edit Skill</h1>
+            <p>Update skill details, adjust category, or upgrade your proficiency level.</p>
+            <div class="sk-hero-actions">
+                <a asp-action="AllSkill" class="sk-btn sk-btn-ghost wb-interactive">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Back to List</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Interactive Mouse-Reactive SVG Graphic -->
+        <div class="sk-hero-art" aria-label="Interactive controls graphic">
+            <svg id="skEditSvg" class="sk-interactive-svg wb-interactive" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Gear (rotates toward mouse, click to spin) -->
+                <g id="skGearHit" class="sk-gear-hit wb-interactive">
+                    <circle cx="64" cy="60" r="40" fill="transparent" />
+                    <circle id="skGearRing" cx="64" cy="60" r="34" stroke="#0878E8" stroke-width="5" stroke-dasharray="10 7" stroke-linecap="round" />
+                    <circle id="skGearCore" cx="64" cy="60" r="14" fill="#071e3d" stroke="#FF9418" stroke-width="3.2" />
+                </g>
+
+                <!-- Slider 1 -->
+                <g class="sk-slider-hit wb-interactive" data-slider-idx="0">
+                    <rect x="104" y="24" width="60" height="20" rx="10" fill="transparent" />
+                    <rect x="108" y="28" width="52" height="12" rx="6" fill="#071e3d" stroke="#0878E8" stroke-width="2" />
+                    <circle id="skKnob0" class="sk-knob" cx="144" cy="34" r="8" fill="#FF6A00" style="color:#FF6A00;" />
+                </g>
+
+                <!-- Slider 2 -->
+                <g class="sk-slider-hit wb-interactive" data-slider-idx="1">
+                    <rect x="104" y="50" width="60" height="20" rx="10" fill="transparent" />
+                    <rect x="108" y="54" width="52" height="12" rx="6" fill="#071e3d" stroke="#FF9418" stroke-width="2" />
+                    <circle id="skKnob1" class="sk-knob" cx="128" cy="60" r="8" fill="#0878E8" style="color:#0878E8;" />
+                </g>
+
+                <!-- Slider 3 -->
+                <g class="sk-slider-hit wb-interactive" data-slider-idx="2">
+                    <rect x="104" y="76" width="60" height="20" rx="10" fill="transparent" />
+                    <rect x="108" y="80" width="52" height="12" rx="6" fill="#071e3d" stroke="#34d399" stroke-width="2" />
+                    <circle id="skKnob2" class="sk-knob" cx="150" cy="86" r="8" fill="#34d399" style="color:#34d399;" />
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <div class="sk-form-layout">
+        <!-- Form Card -->
+        <div class="sk-card">
+            <div class="sk-card-head">
+                <h3><i class="bi bi-pencil-square"></i> Update Information</h3>
+                <span class="sk-id-chip">#@Model.SkillID</span>
+            </div>
+
+            <form asp-action="Edit" method="post">
+                <input type="hidden" asp-for="SkillID" />
+                <div asp-validation-summary="All" class="sk-validation"></div>
+
+                <div class="sk-field">
+                    <label asp-for="NameSkill" class="sk-label">
+                        Skill Name <span class="sk-req">*</span>
+                    </label>
+                    <div class="sk-control-wrap">
+                        <i class="bi bi-lightning-charge-fill sk-control-icon"></i>
+                        <input asp-for="NameSkill" class="sk-input" required />
+                    </div>
+                    <span asp-validation-for="NameSkill" class="sk-field-error"></span>
+                </div>
+
+                <div class="sk-field">
+                    <label asp-for="Category" class="sk-label">Category</label>
+                    <div class="sk-control-wrap">
+                        <i class="bi bi-tag-fill sk-control-icon"></i>
+                        <input asp-for="Category" class="sk-input" />
+                    </div>
+                </div>
+
+                <div class="sk-field">
+                    <label asp-for="Proficiency_level" class="sk-label">Proficiency Level</label>
+                    <div class="sk-control-wrap">
+                        <i class="bi bi-bar-chart-fill sk-control-icon"></i>
+                        <select asp-for="Proficiency_level" class="sk-select">
+                            <option value="">-- Select Level --</option>
+                            <option value="Beginner">Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                            <option value="Advanced">Advanced</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="sk-form-footer">
+                    <button type="submit" class="sk-btn sk-btn-orange wb-interactive">
+                        <i class="bi bi-check2-circle"></i>
+                        <span>Save Changes</span>
+                    </button>
+                    <a asp-action="AllSkill" class="sk-btn sk-btn-surface wb-interactive">
+                        <i class="bi bi-x-lg"></i>
+                        <span>Cancel</span>
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Live Preview Card -->
+        <aside class="sk-card sk-preview-card">
+            <div class="sk-card-head">
+                <h3><i class="bi bi-eye-fill"></i> Updated Preview</h3>
+            </div>
+
+            <div class="sk-preview-stage">
+                <div class="sk-preview-top">
+                    <div class="sk-preview-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+                    <span id="pvBadge" class="sk-badge sk-badge-empty">Not Set</span>
+                </div>
+
+                <h4 id="pvName" class="sk-preview-title">@Model.NameSkill</h4>
+                <div class="sk-preview-cat">
+                    <i class="bi bi-tag-fill"></i>
+                    <span id="pvCategory">@(string.IsNullOrEmpty(Model.Category) ? "General Category" : Model.Category)</span>
+                </div>
+
+                <div class="sk-meter-label">
+                    <span>Proficiency</span>
+                    <span id="pvPct">0%</span>
+                </div>
+                <div class="sk-meter-track">
+                    <div id="pvBar" class="sk-meter-fill"></div>
+                </div>
+            </div>
+
+            <div class="sk-tip">
+                <i class="bi bi-shield-fill-check"></i>
+                <span>Changes will apply immediately across linked jobs and profiles once saved.</span>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<script>
+    // @@ts-nocheck
+    (function () {
+        // 1. Live Preview Logic
+        var nameInput = /** @@type {HTMLInputElement | null} */ (document.getElementById('NameSkill'));
+        var catInput = /** @@type {HTMLInputElement | null} */ (document.getElementById('Category'));
+        var levelSelect = /** @@type {HTMLSelectElement | null} */ (document.getElementById('Proficiency_level'));
+
+        var pvName = document.getElementById('pvName');
+        var pvCat = document.getElementById('pvCategory');
+        var pvBadge = document.getElementById('pvBadge');
+        var pvPct = document.getElementById('pvPct');
+        var pvBar = document.getElementById('pvBar');
+
+        /** @@param {string} level */
+        function getLevelConfig(level) {
+            switch (level) {
+                case 'Beginner':
+                    return { cls: 'sk-badge-beginner', pct: '33%', color: '#10b981', text: 'Beginner' };
+                case 'Intermediate':
+                    return { cls: 'sk-badge-intermediate', pct: '66%', color: '#ff9418', text: 'Intermediate' };
+                case 'Advanced':
+                    return { cls: 'sk-badge-advanced', pct: '100%', color: '#e5484d', text: 'Advanced' };
+                default:
+                    return null;
+            }
+        }
+
+        /** @@param {boolean} animateBadge */
+        function updatePreview(animateBadge) {
+            if (pvName) pvName.textContent = (nameInput && nameInput.value ? nameInput.value.trim() : '') || 'Skill Name';
+            if (pvCat) pvCat.textContent = (catInput && catInput.value ? catInput.value.trim() : '') || 'General Category';
+
+            var cfg = levelSelect ? getLevelConfig(levelSelect.value) : null;
+            if (cfg) {
+                if (pvBadge) {
+                    pvBadge.className = 'sk-badge ' + cfg.cls;
+                    pvBadge.textContent = cfg.text;
+                }
+                if (pvPct) pvPct.textContent = cfg.pct;
+                if (pvBar) {
+                    pvBar.style.width = cfg.pct;
+                    pvBar.style.backgroundColor = cfg.color;
+                }
+            } else {
+                if (pvBadge) {
+                    pvBadge.className = 'sk-badge sk-badge-empty';
+                    pvBadge.textContent = 'Not Set';
+                }
+                if (pvPct) pvPct.textContent = '0%';
+                if (pvBar) {
+                    pvBar.style.width = '8%';
+                    pvBar.style.backgroundColor = '#64748b';
+                }
+            }
+
+            if (animateBadge && pvBadge) {
+                pvBadge.classList.remove('sk-badge-pop');
+                void pvBadge.offsetWidth;
+                pvBadge.classList.add('sk-badge-pop');
+            }
+        }
+
+        if (nameInput) nameInput.addEventListener('input', function () { updatePreview(false); });
+        if (catInput) catInput.addEventListener('input', function () { updatePreview(false); });
+        if (levelSelect) levelSelect.addEventListener('change', function () { updatePreview(true); });
+        updatePreview(false);
+
+        // 2. Mouse-Reactive SVG Graphic
+        var svg = /** @@type {SVGElement | null} */ (document.getElementById('skEditSvg'));
+        var gearHit = document.getElementById('skGearHit');
+        var gearRing = document.getElementById('skGearRing');
+        var gearCore = document.getElementById('skGearCore');
+        var knobs = [
+            { el: document.getElementById('skKnob0'), cx: 144, target: 144, dir: 1, amp: 15 },
+            { el: document.getElementById('skKnob1'), cx: 128, target: 128, dir: -1, amp: 15 },
+            { el: document.getElementById('skKnob2'), cx: 150, target: 150, dir: 1, amp: 13 }
+        ];
+
+        if (!svg || !gearRing || !gearCore) return;
+
+        var currentAngle = 0, targetAngle = 0, spinBoost = 0;
+        var coreX = 64, coreY = 60, targetCoreX = 64, targetCoreY = 60;
+        var tiltX = 0, tiltY = 0, targetTiltX = 0, targetTiltY = 0;
+        var isHovering = false;
+
+        svg.addEventListener('mouseenter', function () {
+            if (!svg) return;
+            isHovering = true;
+            svg.classList.add('is-hovered');
+        });
+
+        svg.addEventListener('mouseleave', function () {
+            if (!svg) return;
+            isHovering = false;
+            svg.classList.remove('is-hovered');
+        });
+
+        if (gearHit) {
+            gearHit.addEventListener('click', function (e) {
+                if (!gearCore) return;
+                e.stopPropagation();
+                spinBoost += 240;
+                gearCore.setAttribute('r', '17');
+                setTimeout(function () {
+                    if (gearCore) gearCore.setAttribute('r', '14');
+                }, 220);
+            });
+        }
+
+        document.querySelectorAll('.sk-slider-hit').forEach(function (group) {
+            group.addEventListener('click', function (e) {
+                if (!(group instanceof Element)) return;
+                e.stopPropagation();
+                var idx = Number(group.getAttribute('data-slider-idx'));
+                var k = knobs[idx];
+                if (!k) return;
+                k.dir *= -1;
+                k.target = k.cx > 134 ? 118 : 150;
+            });
+        });
+
+        window.addEventListener('mousemove', function (e) {
+            if (!svg) return;
+            var rect = svg.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            var gearCenterX = rect.left + rect.width * (64 / 180);
+            var gearCenterY = rect.top + rect.height * (60 / 120);
+            var dx = e.clientX - gearCenterX;
+            var dy = e.clientY - gearCenterY;
+            var dist = Math.hypot(dx, dy);
+            var rad = Math.atan2(dy, dx);
+
+            targetAngle = rad * (180 / Math.PI);
+            var mag = Math.min(4.8, dist / 55);
+            targetCoreX = 64 + Math.cos(rad) * mag;
+            targetCoreY = 60 + Math.sin(rad) * mag;
+
+            var normX = (e.clientX / window.innerWidth) * 2 - 1;
+            var normY = (e.clientY / window.innerHeight) * 2 - 1;
+            targetTiltY = normX * 16;
+            targetTiltX = -normY * 14;
+
+            knobs.forEach(function (k) {
+                var raw = 134 + (normX * k.amp * k.dir);
+                k.target = Math.max(118, Math.min(150, raw));
+            });
+        });
+
+        function animateSvg() {
+            if (!svg || !gearRing || !gearCore) return;
+            var delta = (targetAngle + spinBoost) - currentAngle;
+            while (delta > 180) delta -= 360;
+            while (delta < -180) delta += 360;
+            currentAngle += delta * 0.14;
+            spinBoost *= 0.92;
+            gearRing.setAttribute('transform', 'rotate(' + currentAngle.toFixed(2) + ' 64 60)');
+
+            coreX += (targetCoreX - coreX) * 0.18;
+            coreY += (targetCoreY - coreY) * 0.18;
+            gearCore.setAttribute('cx', coreX.toFixed(2));
+            gearCore.setAttribute('cy', coreY.toFixed(2));
+
+            tiltX += (targetTiltX - tiltX) * 0.14;
+            tiltY += (targetTiltY - tiltY) * 0.14;
+            svg.style.transform =
+                'perspective(600px) rotateX(' + tiltX.toFixed(2) + 'deg) rotateY(' + tiltY.toFixed(2) + 'deg) scale(' + (isHovering ? 1.07 : 1) + ')';
+
+            knobs.forEach(function (k) {
+                if (!k.el) return;
+                k.cx += (k.target - k.cx) * 0.15;
+                k.el.setAttribute('cx', k.cx.toFixed(2));
+            });
+
+            requestAnimationFrame(animateSvg);
+        }
+        animateSvg();
+    })();
+</script>

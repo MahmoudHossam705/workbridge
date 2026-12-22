@@ -1,0 +1,754 @@
+﻿@using System.Collections.Generic
+@using System.Linq
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model IEnumerable<WBP.Models.Message>
+
+@{
+    ViewData["Title"] = "Messages";
+    var allMessages = (Model ?? Enumerable.Empty<WBP.Models.Message>())
+        .OrderBy(m => m.MSG_SentAt ?? DateTime.MinValue)
+        .ThenBy(m => m.MessageID)
+        .ToList();
+
+    var receiversDropdown = ViewBag.Receivers as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    bool hasReceivers = receiversDropdown.Any();
+    string? activePartnerKey = ViewBag.ActivePartnerKey as string;
+    string currentSenderLabel = ViewBag.CurrentSenderLabel as string ?? "My Account";
+    int? myFid = ViewBag.CurrentFreelancerId is int fid ? fid : (int?)null;
+    int? myCid = ViewBag.CurrentClientId is int cid ? cid : (int?)null;
+
+    bool IsSentByMe(WBP.Models.Message m)
+    {
+        return (myFid.HasValue && m.Sender_Freelancer_ID == myFid.Value) ||
+               (myCid.HasValue && m.Sender_Client_ID == myCid.Value);
+    }
+
+    string GetPartnerKey(WBP.Models.Message m)
+    {
+        if (IsSentByMe(m))
+        {
+            if (m.Receiver_Client_ID.HasValue && m.Receiver_Client_ID.Value > 0) return $"C:{m.Receiver_Client_ID.Value}";
+            if (m.Receiver_Freelancer_ID.HasValue && m.Receiver_Freelancer_ID.Value > 0) return $"F:{m.Receiver_Freelancer_ID.Value}";
+        }
+        else
+        {
+            if (m.Sender_Client_ID.HasValue && m.Sender_Client_ID.Value > 0) return $"C:{m.Sender_Client_ID.Value}";
+            if (m.Sender_Freelancer_ID.HasValue && m.Sender_Freelancer_ID.Value > 0) return $"F:{m.Sender_Freelancer_ID.Value}";
+        }
+        return "G:0";
+    }
+
+    string ContactName(string key)
+    {
+        var parts = (key ?? "").Split(':');
+        if (parts.Length == 2 && int.TryParse(parts[1], out int id) && id > 0)
+            return parts[0] == "F" ? $"Freelancer #{id}" : $"Client #{id}";
+        return "General";
+    }
+
+    string AvatarLabel(string key)
+    {
+        var parts = (key ?? "").Split(':');
+        if (parts.Length == 2 && int.TryParse(parts[1], out int id) && id > 0)
+            return $"{parts[0]}{id}";
+        return "G";
+    }
+
+    var convGroups = allMessages
+        .GroupBy(m => GetPartnerKey(m))
+        .Select(g => new
+        {
+            PartnerKey = g.Key,
+            Messages = g.ToList(),
+            LastMessage = g.Last(),
+            LastTime = g.Last().MSG_SentAt ?? DateTime.MinValue,
+            UnreadCount = g.Count(m => !IsSentByMe(m) && !m.MSG_IsRead)
+        })
+        .ToList();
+
+    if (!string.IsNullOrEmpty(activePartnerKey) && !convGroups.Any(c => c.PartnerKey == activePartnerKey))
+    {
+        convGroups.Insert(0, new
+        {
+            PartnerKey = activePartnerKey,
+            Messages = new List<WBP.Models.Message>(),
+            LastMessage = (WBP.Models.Message)null!,
+            LastTime = DateTime.MaxValue,
+            UnreadCount = 0
+        });
+    }
+
+    convGroups = convGroups.OrderByDescending(c => c.LastTime).ToList();
+
+    var activeConv = !string.IsNullOrEmpty(activePartnerKey)
+        ? convGroups.FirstOrDefault(c => c.PartnerKey == activePartnerKey)
+        : null;
+}
+
+<style>
+    .wa-wrap {
+        max-width: 1120px;
+        margin: 18px auto 42px;
+        padding: 0 16px;
+        color: #eef4fc;
+    }
+
+    .wa-alert {
+        background: rgba(229,72,77,0.16);
+        border: 1px solid rgba(229,72,77,0.52);
+        color: #ff8b8f;
+        padding: 10px 14px;
+        border-radius: 11px;
+        margin: 12px 0;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .wa-shell {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        height: 74vh;
+        min-height: 520px;
+        background: #0B2D59;
+        border: 2px solid rgba(8, 120, 232, 0.52);
+        border-radius: 18px;
+        overflow: hidden;
+        margin-top: 16px;
+        box-shadow: 0 16px 36px rgba(4, 16, 36, 0.48);
+    }
+
+    .wa-side {
+        background: #071e3d;
+        border-right: 1.5px solid rgba(8, 120, 232, 0.35);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .wa-side-head {
+        padding: 14px 16px;
+        background: #061833;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+        .wa-side-head h2 {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+    .wa-sender-pill {
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 99px;
+        background: rgba(255,106,0,0.2);
+        border: 1px solid rgba(255,148,24,0.45);
+        color: #ffb27a;
+    }
+
+    .wa-side-acts {
+        display: flex;
+        gap: 6px;
+    }
+
+    .wa-mini-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        border: 1px solid rgba(255,255,255,0.16);
+        background: rgba(255,255,255,0.08);
+        color: #eef4fc;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        cursor: pointer;
+        font-size: 0.9rem;
+    }
+
+        .wa-mini-btn:hover {
+            background: #ff6a00;
+            border-color: #ff9418;
+            color: #fff;
+        }
+
+    .wa-newchat {
+        display: none;
+        padding: 10px 12px;
+        background: #09254a;
+        border-bottom: 1px solid rgba(8,120,232,0.3);
+    }
+
+        .wa-newchat.open {
+            display: flex;
+            gap: 6px;
+        }
+
+        .wa-newchat select {
+            flex: 1;
+            padding: 7px 10px;
+            border-radius: 9px;
+            font-size: 0.82rem;
+            background: #061833;
+            color: #eef4fc;
+            border: 1.5px solid rgba(8,120,232,0.45);
+            outline: none;
+        }
+
+        .wa-newchat button {
+            padding: 7px 12px;
+            border-radius: 9px;
+            border: 0;
+            background: #ff6a00;
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+    .wa-search-box {
+        padding: 10px 12px;
+        border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .wa-search {
+        width: 100%;
+        padding: 8px 12px;
+        border-radius: 99px;
+        background: #0B2D59;
+        border: 1.5px solid rgba(8,120,232,0.35);
+        color: #eef4fc;
+        font-size: 0.84rem;
+        outline: none;
+    }
+
+        .wa-search:focus {
+            border-color: #ff6a00;
+        }
+
+    .wa-contacts {
+        flex: 1;
+        overflow-y: auto;
+    }
+
+    .wa-contact {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 12px 14px;
+        text-decoration: none;
+        color: inherit;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        transition: background-color 0.14s ease;
+    }
+
+        .wa-contact:hover {
+            background: rgba(255,255,255,0.05);
+            color: inherit;
+        }
+
+        .wa-contact.active {
+            background: rgba(8, 120, 232, 0.24);
+            border-left: 3px solid #ff6a00;
+        }
+
+    .wa-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #0878E8, #0f4c81);
+        border: 1.5px solid rgba(255,148,24,0.65);
+        color: #fff;
+        font-weight: 800;
+        font-size: 0.85rem;
+    }
+
+    .wa-c-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .wa-c-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .wa-c-name {
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .wa-c-time {
+        font-size: 0.68rem;
+        color: #95adc9;
+        white-space: nowrap;
+    }
+
+    .wa-c-bot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        margin-top: 2px;
+    }
+
+    .wa-c-prev {
+        font-size: 0.78rem;
+        color: #a9c0da;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .wa-unread {
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 99px;
+        background: #10b981;
+        color: #052e16;
+        font-size: 0.7rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .wa-side-empty {
+        padding: 30px 16px;
+        text-align: center;
+        color: #95adc9;
+        font-size: 0.84rem;
+    }
+
+    .wa-main {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        background: #082347;
+    }
+
+    .wa-chat-head {
+        padding: 12px 18px;
+        background: #061833;
+        border-bottom: 1.5px solid rgba(8,120,232,0.35);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .wa-chat-user {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+    }
+
+        .wa-chat-user h3 {
+            margin: 0;
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .wa-chat-user small {
+            color: #9db4d0;
+            font-size: 0.74rem;
+        }
+
+    .wa-del-chat {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 9px;
+        border: 1px solid rgba(229,72,77,0.48);
+        background: rgba(229,72,77,0.16);
+        color: #ff8b8f;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .wa-del-chat:hover {
+            background: rgba(229,72,77,0.3);
+            color: #fff;
+        }
+
+    .wa-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 18px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background-image: radial-gradient(rgba(8, 120, 232, 0.14) 1px, transparent 1px);
+        background-size: 20px 20px;
+    }
+
+    .wa-msg-row {
+        display: flex;
+        width: 100%;
+    }
+
+        .wa-msg-row.in {
+            justify-content: flex-start;
+        }
+
+        .wa-msg-row.out {
+            justify-content: flex-end;
+        }
+
+    .wa-bubble {
+        max-width: 72%;
+        padding: 9px 13px 7px;
+        border-radius: 14px;
+        position: relative;
+        box-shadow: 0 4px 12px rgba(4, 16, 36, 0.3);
+        word-break: break-word;
+    }
+
+    .wa-msg-row.in .wa-bubble {
+        background: #10325e;
+        border: 1px solid rgba(8,120,232,0.38);
+        border-top-left-radius: 4px;
+        color: #eef4fc;
+    }
+
+    .wa-msg-row.out .wa-bubble {
+        background: #0d5bb5;
+        border: 1px solid rgba(56,160,255,0.45);
+        border-top-right-radius: 4px;
+        color: #fff;
+    }
+
+    .wa-bubble-text {
+        margin: 0;
+        font-size: 0.9rem;
+        line-height: 1.45;
+        white-space: pre-wrap;
+    }
+
+    .wa-bubble-meta {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 7px;
+        margin-top: 4px;
+        font-size: 0.68rem;
+        color: rgba(220,234,250,0.78);
+    }
+
+    .wa-msg-del {
+        color: rgba(255,150,154,0.8);
+        text-decoration: none;
+        font-size: 0.78rem;
+        opacity: 0.65;
+        transition: opacity 0.15s ease, color 0.15s ease;
+    }
+
+    .wa-bubble:hover .wa-msg-del {
+        opacity: 1;
+    }
+
+    .wa-msg-del:hover {
+        color: #ff5c63;
+    }
+
+    .wa-composer {
+        padding: 12px 16px;
+        background: #061833;
+        border-top: 1.5px solid rgba(8,120,232,0.35);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .wa-composer-input {
+        flex: 1;
+        padding: 10px 15px;
+        border-radius: 99px;
+        background: #0B2D59;
+        border: 1.5px solid rgba(8,120,232,0.45);
+        color: #fff;
+        font-size: 0.9rem;
+        outline: none;
+    }
+
+        .wa-composer-input:focus {
+            border-color: #ff6a00;
+        }
+
+    .wa-send-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        border: 0;
+        background: #ff6a00;
+        color: #fff;
+        font-size: 1.05rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+
+        .wa-send-btn:hover {
+            background: #e85f00;
+        }
+
+    .wa-placeholder {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: #9db4d0;
+        padding: 24px;
+    }
+
+        .wa-placeholder i {
+            font-size: 3rem;
+            color: #ff9418;
+            margin-bottom: 12px;
+        }
+
+    @@media (max-width: 780px) {
+        .wa-shell {
+            grid-template-columns: 1fr;
+            height: auto;
+            min-height: 70vh;
+        }
+
+        .wa-side {
+            max-height: 260px;
+            border-right: 0;
+            border-bottom: 1.5px solid rgba(8,120,232,0.35);
+        }
+
+        .wa-messages {
+            min-height: 320px;
+            max-height: 55vh;
+        }
+
+        .wa-bubble {
+            max-width: 86%;
+        }
+    }
+</style>
+
+<div class="wa-wrap">
+    @await Html.PartialAsync("_TopBar")
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="wa-alert">@TempData["Error"]</div>
+    }
+
+    <div class="wa-shell">
+        <!-- Left: Contacts List -->
+        <aside class="wa-side">
+            <div class="wa-side-head">
+                <div>
+                    <h2><i class="bi bi-chat-dots-fill" style="color:#ff9418;"></i> Chats</h2>
+                    <span class="wa-sender-pill">From: @currentSenderLabel</span>
+                </div>
+                <div class="wa-side-acts">
+                    @if (hasReceivers)
+                    {
+                        <button type="button" id="toggleNewChatBtn" class="wa-mini-btn" title="Start new chat">
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                    }
+                </div>
+            </div>
+
+            @if (hasReceivers)
+            {
+                <form asp-controller="Message" asp-action="AllMessage" method="get" id="newChatBox" class="wa-newchat">
+                    <select name="partnerKey" asp-items="receiversDropdown" required>
+                        <option value="">-- Send To --</option>
+                    </select>
+                    <button type="submit">Open</button>
+                </form>
+            }
+
+            <div class="wa-search-box">
+                <input id="chatSearch" type="text" class="wa-search" placeholder="Search chats..." />
+            </div>
+
+            <div class="wa-contacts" id="chatContacts">
+                @if (!convGroups.Any())
+                {
+                    <div class="wa-side-empty">
+                        <i class="bi bi-inbox" style="font-size:1.7rem; color:#ff9418; display:block; margin-bottom:6px;"></i>
+                        No chats yet.<br />
+                        @(hasReceivers ? "Click + above to start a chat." : "No other users available.")
+                    </div>
+                }
+                else
+                {
+                    foreach (var c in convGroups)
+                    {
+                        var isActive = activePartnerKey == c.PartnerKey;
+                        var preview = c.LastMessage != null && !string.IsNullOrWhiteSpace(c.LastMessage.MSG_Content)
+                            ? c.LastMessage.MSG_Content
+                            : "No messages yet";
+                        var timeText = c.LastMessage?.MSG_SentAt != null
+                            ? c.LastMessage.MSG_SentAt.Value.ToString("MMM dd, HH:mm")
+                            : "";
+
+                        <a asp-controller="Message" asp-action="AllMessage" asp-route-partnerKey="@c.PartnerKey"
+                           class="wa-contact @(isActive ? "active" : "")"
+                           data-name="@ContactName(c.PartnerKey).ToLowerInvariant()">
+                            <span class="wa-avatar">@AvatarLabel(c.PartnerKey)</span>
+                            <span class="wa-c-info">
+                                <span class="wa-c-top">
+                                    <span class="wa-c-name">@ContactName(c.PartnerKey)</span>
+                                    <span class="wa-c-time">@timeText</span>
+                                </span>
+                                <span class="wa-c-bot">
+                                    <span class="wa-c-prev">@preview</span>
+                                    @if (c.UnreadCount > 0)
+                                    {
+                                        <span class="wa-unread">@c.UnreadCount</span>
+                                    }
+                                </span>
+                            </span>
+                        </a>
+                    }
+                }
+            </div>
+        </aside>
+
+        <!-- Right: Chat Window -->
+        <section class="wa-main">
+            @if (activeConv == null)
+            {
+                <div class="wa-placeholder">
+                    <i class="bi bi-whatsapp"></i>
+                    <h3 style="color:#fff; margin:0 0 6px;">Select a chat</h3>
+                    <p style="margin:0; font-size:0.88rem;">Choose a conversation on the left or click <strong>+</strong> to message anyone.</p>
+                </div>
+            }
+            else
+            {
+                <div class="wa-chat-head">
+                    <div class="wa-chat-user">
+                        <span class="wa-avatar">@AvatarLabel(activeConv.PartnerKey)</span>
+                        <div>
+                            <h3>@ContactName(activeConv.PartnerKey)</h3>
+                            <small>@activeConv.Messages.Count message(s)</small>
+                        </div>
+                    </div>
+
+                    @if (activeConv.Messages.Any())
+                    {
+                        <form asp-controller="Message" asp-action="RemoveConversation" method="post" style="margin:0;"
+                              onsubmit="return confirm('Delete all messages in this chat?');">
+                            <input type="hidden" name="partnerKey" value="@activeConv.PartnerKey" />
+                            <button type="submit" class="wa-del-chat">
+                                <i class="bi bi-trash3"></i><span>Delete Chat</span>
+                            </button>
+                        </form>
+                    }
+                </div>
+
+                <div class="wa-messages" id="waMessages">
+                    @if (!activeConv.Messages.Any())
+                    {
+                        <div class="wa-placeholder" style="padding:40px 16px;">
+                            <i class="bi bi-chat-left-text" style="font-size:2.2rem;"></i>
+                            <p style="margin:0;">No messages yet with @ContactName(activeConv.PartnerKey). Say hello below!</p>
+                        </div>
+                    }
+                    else
+                    {
+                        foreach (var m in activeConv.Messages)
+                        {
+                            var incoming = !IsSentByMe(m);
+                            <div class="wa-msg-row @(incoming ? "in" : "out")">
+                                <div class="wa-bubble">
+                                    <p class="wa-bubble-text">@m.MSG_Content</p>
+                                    <div class="wa-bubble-meta">
+                                        <span>@(m.MSG_SentAt.HasValue ? m.MSG_SentAt.Value.ToString("MMM dd, hh:mm tt") : "")</span>
+                                        @if (!incoming)
+                                        {
+                                            <i class="bi @(m.MSG_IsRead ? "bi-check2-all" : "bi-check2")"
+                                               style="color:@(m.MSG_IsRead ? "#6ee7b7" : "rgba(220,234,250,0.75)"); font-size:0.85rem;"></i>
+                                        }
+                                        <a asp-controller="Message" asp-action="Remove"
+                                           asp-route-id="@m.MessageID" asp-route-partnerKey="@activeConv.PartnerKey"
+                                           class="wa-msg-del" title="Delete message"
+                                           onclick="return confirm('Delete this message?');">
+                                            <i class="bi bi-trash3"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+
+                @if (activeConv.PartnerKey != "G:0")
+                {
+                    <form asp-controller="Message" asp-action="Send" method="post" class="wa-composer">
+                        <input type="hidden" name="partnerKey" value="@activeConv.PartnerKey" />
+                        <input type="text" name="content" class="wa-composer-input" placeholder="Message as @currentSenderLabel..." autocomplete="off" required />
+                        <button type="submit" class="wa-send-btn" title="Send">
+                            <i class="bi bi-send-fill"></i>
+                        </button>
+                    </form>
+                }
+            }
+        </section>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var msgArea = document.getElementById('waMessages');
+        if (msgArea) msgArea.scrollTop = msgArea.scrollHeight;
+
+        var toggleBtn = document.getElementById('toggleNewChatBtn');
+        var newChatBox = document.getElementById('newChatBox');
+        if (toggleBtn && newChatBox) {
+            toggleBtn.addEventListener('click', function () {
+                newChatBox.classList.toggle('open');
+            });
+        }
+
+        var search = document.getElementById('chatSearch');
+        if (search) {
+            search.addEventListener('input', function () {
+                var q = search.value.trim().toLowerCase();
+                document.querySelectorAll('#chatContacts .wa-contact').forEach(function (el) {
+                    var name = el.getAttribute('data-name') || '';
+                    el.style.display = (!q || name.includes(q)) ? 'flex' : 'none';
+                });
+            });
+        }
+    })();
+</script>

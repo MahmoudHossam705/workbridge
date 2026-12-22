@@ -1,0 +1,410 @@
+﻿@model IEnumerable<WBP.Models.Skill>
+
+@{
+    ViewData["Title"] = "All Skills";
+    var skills = Model?.ToList() ?? new List<WBP.Models.Skill>();
+    var totalCount = skills.Count;
+    var advancedCount = skills.Count(s => s.Proficiency_level == "Advanced");
+    var intermediateCount = skills.Count(s => s.Proficiency_level == "Intermediate");
+    var beginnerCount = skills.Count(s => s.Proficiency_level == "Beginner");
+}
+
+<!-- Floating Animated Background Shapes -->
+<div class="sk-doodles" aria-hidden="true">
+    <div class="sk-doodle d1 wb-doodle-item" data-speed="22" data-rot="-8">
+        <span class="sk-doodle-inner"><i class="bi bi-lightning-charge-fill"></i></span>
+    </div>
+    <div class="sk-doodle d2 blue wb-doodle-item" data-speed="-18" data-rot="10">
+        <span class="sk-doodle-inner"><i class="bi bi-code-slash"></i></span>
+    </div>
+    <div class="sk-doodle d3 blue wb-doodle-item" data-speed="16" data-rot="6">
+        <span class="sk-doodle-inner"><i class="bi bi-database-fill"></i></span>
+    </div>
+    <div class="sk-doodle d4 wb-doodle-item" data-speed="-24" data-rot="-6">
+        <span class="sk-doodle-inner"><i class="bi bi-cpu-fill"></i></span>
+    </div>
+    <div class="sk-doodle d5 wb-doodle-item" data-speed="14" data-rot="12">
+        <span class="sk-doodle-inner"><i class="bi bi-stars"></i></span>
+    </div>
+</div>
+
+<div class="sk-top-wrap">
+    @await Html.PartialAsync("_TopBar")
+</div>
+
+<div class="sk-shell">
+    <!-- Hero Banner -->
+    <div class="sk-hero">
+        <div class="sk-hero-left">
+            <div class="sk-hero-brand">
+                <span class="sk-pill">
+                    <span class="sk-pill-dot"></span>
+                    <span>SKILL DIRECTORY</span>
+                </span>
+            </div>
+            <h1>All Skills</h1>
+            <p>Browse, filter, and manage every technical and creative skill in your WorkBridge stack.</p>
+            <div class="sk-hero-actions">
+                <a asp-action="Add" class="sk-btn sk-btn-orange wb-interactive">
+                    <i class="bi bi-plus-circle-fill"></i>
+                    <span>Add New Skill</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Interactive Mouse-Reactive SVG Graphic -->
+        <div class="sk-hero-art" aria-label="Interactive skills graphic">
+            <svg id="skAllSvg" class="sk-interactive-svg wb-interactive" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle id="skAllRing" cx="122" cy="58" r="42" stroke="#0878E8" stroke-width="2.2" stroke-dasharray="6 6" opacity="0.78" />
+
+                <g id="skBar0" style="cursor:pointer;">
+                    <rect x="20" y="24" width="96" height="24" rx="10" fill="#071e3d" stroke="#FF9418" stroke-width="2" />
+                    <circle cx="35" cy="36" r="5" fill="#FF6A00" />
+                    <rect x="46" y="33" width="52" height="6" rx="3" fill="#ffffff" opacity="0.85" />
+                </g>
+
+                <g id="skBar1" style="cursor:pointer;">
+                    <rect x="34" y="54" width="108" height="24" rx="10" fill="#071e3d" stroke="#0878E8" stroke-width="2" />
+                    <circle cx="49" cy="66" r="5" fill="#0878E8" />
+                    <rect x="60" y="63" width="64" height="6" rx="3" fill="#bfd0e6" opacity="0.9" />
+                </g>
+
+                <g id="skBar2" style="cursor:pointer;">
+                    <rect x="16" y="84" width="90" height="24" rx="10" fill="#FF6A00" stroke="#FF9418" stroke-width="1.5" />
+                    <circle cx="31" cy="96" r="5" fill="#071e3d" />
+                    <rect x="42" y="93" width="46" height="6" rx="3" fill="#ffffff" />
+                </g>
+
+                <g id="skBolt" style="cursor:pointer;">
+                    <path d="M148 22L139 39H148L143 54L159 35H149L155 22H148Z" fill="#FF9418" />
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Live KPI Summary Cards -->
+    <div class="sk-kpi-strip">
+        <div class="sk-kpi-card wb-interactive">
+            <div class="sk-kpi-icon orange"><i class="bi bi-collection-fill"></i></div>
+            <div>
+                <strong>@totalCount</strong>
+                <span>Total Skills</span>
+            </div>
+        </div>
+        <div class="sk-kpi-card wb-interactive">
+            <div class="sk-kpi-icon red"><i class="bi bi-fire"></i></div>
+            <div>
+                <strong>@advancedCount</strong>
+                <span>Advanced</span>
+            </div>
+        </div>
+        <div class="sk-kpi-card wb-interactive">
+            <div class="sk-kpi-icon blue"><i class="bi bi-bar-chart-steps"></i></div>
+            <div>
+                <strong>@intermediateCount</strong>
+                <span>Intermediate</span>
+            </div>
+        </div>
+        <div class="sk-kpi-card wb-interactive">
+            <div class="sk-kpi-icon green"><i class="bi bi-award-fill"></i></div>
+            <div>
+                <strong>@beginnerCount</strong>
+                <span>Beginner</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search & Level Filter Bar -->
+    @if (skills.Any())
+    {
+        <div class="sk-toolbar">
+            <div class="sk-search-box">
+                <i class="bi bi-search"></i>
+                <input type="text" id="skSearchInput" placeholder="Search by name, category, or ID..." />
+            </div>
+            <div class="sk-filter-pills">
+                <button type="button" class="sk-filter-btn active wb-interactive" data-filter="all">All (@totalCount)</button>
+                <button type="button" class="sk-filter-btn wb-interactive" data-filter="Beginner">Beginner (@beginnerCount)</button>
+                <button type="button" class="sk-filter-btn wb-interactive" data-filter="Intermediate">Intermediate (@intermediateCount)</button>
+                <button type="button" class="sk-filter-btn wb-interactive" data-filter="Advanced">Advanced (@advancedCount)</button>
+            </div>
+        </div>
+    }
+
+    <!-- Skills Table Card -->
+    <div class="sk-card">
+        @if (!skills.Any())
+        {
+            <div class="sk-empty">
+                <div class="sk-empty-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+                <h4>No skills found</h4>
+                <p>Start building your skill library by adding your first skill.</p>
+                <a asp-action="Add" class="sk-btn sk-btn-orange wb-interactive">
+                    <i class="bi bi-plus-lg"></i>
+                    <span>Add First Skill</span>
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="sk-table-wrap">
+                <table class="sk-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Level</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="skTableBody">
+                        @{
+                            var rowIndex = 0;
+                        }
+                        @foreach (var s in skills)
+                        {
+                            var levelVal = s.Proficiency_level ?? "";
+                            string badgeClass = levelVal switch
+                            {
+                                "Beginner" => "sk-badge-beginner",
+                                "Intermediate" => "sk-badge-intermediate",
+                                "Advanced" => "sk-badge-advanced",
+                                _ => "sk-badge-empty"
+                            };
+                            var delay = $"{Math.Min(rowIndex * 45, 450)}ms";
+                            rowIndex++;
+
+                            <tr data-skill-row
+                                data-level="@levelVal"
+                                data-search="@($"{s.SkillID} {s.NameSkill} {s.Category}".ToLowerInvariant())"
+                                style="animation-delay:@delay;">
+                                <td>
+                                    <span class="sk-id-chip">#@s.SkillID</span>
+                                </td>
+                                <td>
+                                    <span class="sk-name-cell">
+                                        <i class="bi bi-lightning-charge-fill"></i>
+                                        <span>@s.NameSkill</span>
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(s.Category))
+                                    {
+                                        <span class="sk-cat-chip">
+                                            <i class="bi bi-tag-fill"></i>
+                                            @s.Category
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span style="opacity:0.5;">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(levelVal))
+                                    {
+                                        <span class="sk-badge @badgeClass">@levelVal</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="sk-badge sk-badge-empty">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="sk-actions-cell">
+                                        <a asp-action="Details" asp-route-id="@s.SkillID" class="sk-btn sk-btn-blue sk-btn-sm wb-interactive">
+                                            <i class="bi bi-info-circle-fill"></i>
+                                            <span>Details</span>
+                                        </a>
+                                        <a asp-action="Edit" asp-route-id="@s.SkillID" class="sk-btn sk-btn-orange sk-btn-sm wb-interactive">
+                                            <i class="bi bi-pencil-square"></i>
+                                            <span>Edit</span>
+                                        </a>
+                                        <a asp-action="Remove" asp-route-id="@s.SkillID" class="sk-btn sk-btn-danger sk-btn-sm wb-interactive"
+                                           onclick="return confirm('Are you sure you want to remove this skill?');">
+                                            <i class="bi bi-trash3-fill"></i>
+                                            <span>Remove</span>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="skNoMatch" class="sk-empty" style="display:none; padding:28px 16px;">
+                <div class="sk-empty-icon" style="width:52px;height:52px;font-size:1.5rem;">
+                    <i class="bi bi-search"></i>
+                </div>
+                <h4>No matching skills</h4>
+                <p style="margin-bottom:0;">Try clearing your search or choosing another proficiency level.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<script>
+    (function () {
+        // 1. Search & Level Filter Logic
+        var searchInput = document.getElementById('skSearchInput');
+        var filterBtns = document.querySelectorAll('.sk-filter-btn');
+        var rows = document.querySelectorAll('[data-skill-row]');
+        var noMatch = document.getElementById('skNoMatch');
+
+        if (rows.length) {
+            var activeLevel = 'all';
+
+            function applyFilters() {
+                var q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+                var visible = 0;
+
+                rows.forEach(function (row) {
+                    var text = row.dataset.search || '';
+                    var lvl = row.dataset.level || '';
+                    var okText = !q || text.indexOf(q) !== -1;
+                    var okLvl = activeLevel === 'all' || lvl === activeLevel;
+                    var show = okText && okLvl;
+                    row.style.display = show ? '' : 'none';
+                    if (show) visible++;
+                });
+
+                if (noMatch) noMatch.style.display = visible === 0 ? 'block' : 'none';
+            }
+
+            if (searchInput) searchInput.addEventListener('input', applyFilters);
+
+            filterBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    filterBtns.forEach(function (b) { b.classList.remove('active'); });
+                    btn.classList.add('active');
+                    activeLevel = btn.dataset.filter || 'all';
+                    applyFilters();
+                });
+            });
+        }
+
+        // 2. Mouse-Reactive SVG Graphic (Stacked Skill Bars + Lightning Bolt + Rotating Ring + 3D Tilt)
+        var svg = document.getElementById('skAllSvg');
+        var ring = document.getElementById('skAllRing');
+        var bolt = document.getElementById('skBolt');
+        var bars = [
+            { el: document.getElementById('skBar0'), x: 0, y: 0, tx: 0, ty: 0, mx: 10, my: 4, dir: 1, kickX: 0 },
+            { el: document.getElementById('skBar1'), x: 0, y: 0, tx: 0, ty: 0, mx: 12, my: 5, dir: -1, kickX: 0 },
+            { el: document.getElementById('skBar2'), x: 0, y: 0, tx: 0, ty: 0, mx: 9, my: 4, dir: 1, kickX: 0 }
+        ];
+
+        if (!svg || !ring) return;
+
+        var currentAngle = 0, targetAngle = 0, spinBoost = 0;
+        var tiltX = 0, tiltY = 0, targetTiltX = 0, targetTiltY = 0;
+        var boltX = 0, boltY = 0, tBoltX = 0, tBoltY = 0, boltScale = 1, boltScaleBoost = 0;
+        var isHovering = false;
+
+        svg.addEventListener('mouseenter', function () {
+            isHovering = true;
+            svg.classList.add('is-hovered');
+        });
+
+        svg.addEventListener('mouseleave', function () {
+            isHovering = false;
+            svg.classList.remove('is-hovered');
+        });
+
+        svg.addEventListener('click', function () {
+            spinBoost += 200;
+        });
+
+        bars.forEach(function (b) {
+            if (!b.el) return;
+            b.el.addEventListener('click', function (e) {
+                e.stopPropagation();
+                b.kickX = b.dir * 16;
+                spinBoost += 140;
+                b.el.style.filter = 'drop-shadow(0 0 10px rgba(255, 148, 24, 0.7))';
+                setTimeout(function () { b.el.style.filter = ''; }, 260);
+            });
+        });
+
+        if (bolt) {
+            bolt.addEventListener('click', function (e) {
+                e.stopPropagation();
+                boltScaleBoost = 0.42;
+                spinBoost += 280;
+                bolt.style.filter = 'drop-shadow(0 0 14px rgba(255, 148, 24, 0.95))';
+                setTimeout(function () { bolt.style.filter = ''; }, 300);
+            });
+            bolt.addEventListener('mouseenter', function () {
+                bolt.style.filter = 'drop-shadow(0 0 10px rgba(255, 148, 24, 0.8))';
+            });
+            bolt.addEventListener('mouseleave', function () {
+                bolt.style.filter = '';
+            });
+        }
+
+        window.addEventListener('mousemove', function (e) {
+            var rect = svg.getBoundingClientRect();
+            var cx = rect.left + rect.width * (122 / 180);
+            var cy = rect.top + rect.height * (58 / 120);
+
+            var dx = e.clientX - cx;
+            var dy = e.clientY - cy;
+            targetAngle = Math.atan2(dy, dx) * (180 / Math.PI);
+
+            var normX = (e.clientX / window.innerWidth) * 2 - 1;
+            var normY = (e.clientY / window.innerHeight) * 2 - 1;
+
+            targetTiltY = normX * 16;
+            targetTiltX = -normY * 14;
+
+            bars.forEach(function (b) {
+                b.tx = normX * b.mx * b.dir;
+                b.ty = normY * b.my * b.dir;
+            });
+
+            var boltDist = Math.hypot(dx, dy);
+            var mag = Math.min(7, boltDist / 45);
+            var rad = Math.atan2(dy, dx);
+            tBoltX = Math.cos(rad) * mag;
+            tBoltY = Math.sin(rad) * mag;
+        });
+
+        function animateSvg() {
+            var delta = (targetAngle + spinBoost) - currentAngle;
+            while (delta > 180) delta -= 360;
+            while (delta < -180) delta += 360;
+            currentAngle += delta * 0.14;
+            spinBoost *= 0.92;
+            ring.setAttribute('transform', 'rotate(' + currentAngle.toFixed(2) + ' 122 58)');
+
+            bars.forEach(function (b) {
+                if (!b.el) return;
+                b.x += ((b.tx + b.kickX) - b.x) * 0.16;
+                b.y += (b.ty - b.y) * 0.16;
+                b.kickX *= 0.86;
+                b.el.setAttribute('transform', 'translate(' + b.x.toFixed(2) + ' ' + b.y.toFixed(2) + ')');
+            });
+
+            if (bolt) {
+                boltX += (tBoltX - boltX) * 0.18;
+                boltY += (tBoltY - boltY) * 0.18;
+                boltScaleBoost *= 0.85;
+                boltScale = (isHovering ? 1.1 : 1) + boltScaleBoost;
+                bolt.setAttribute(
+                    'transform',
+                    'translate(' + (149 + boltX).toFixed(2) + ' ' + (38 + boltY).toFixed(2) + ') scale(' + boltScale.toFixed(3) + ') translate(-149 -38)'
+                );
+            }
+
+            tiltX += (targetTiltX - tiltX) * 0.14;
+            tiltY += (targetTiltY - tiltY) * 0.14;
+            var scale = isHovering ? 1.07 : 1;
+            svg.style.transform =
+                'perspective(600px) rotateX(' + tiltX.toFixed(2) + 'deg) rotateY(' + tiltY.toFixed(2) + 'deg) scale(' + scale + ')';
+
+            requestAnimationFrame(animateSvg);
+        }
+        animateSvg();
+    })();
+</script>

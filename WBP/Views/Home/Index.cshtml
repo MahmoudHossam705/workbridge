@@ -1,0 +1,298 @@
+﻿@{
+    ViewData["Title"] = "WorkBridge — Bridge Talent With Opportunity";
+
+    var stats = new
+    {
+        FreelancersCount = 120,
+        ClientsCount = 45,
+        OpenJobsCount = 38,
+        EscrowSuccess = "100%"
+    };
+}
+
+<div class="wb-home-canvas">
+    <!-- Top Navigation Bar -->
+    <header class="wb-nav-shell">
+        <div class="wb-nav-bar">
+            <a asp-controller="Home" asp-action="Index" class="wb-brand-box wb-interactive">
+                <img src="~/images/workbridge-logo.jpg"
+                     onerror="this.onerror=null;this.src='/images/workbridge-logo.png';"
+                     alt="WorkBridge"
+                     class="wb-brand-logo-transparent" />
+                <span class="wb-brand-name">WorkBridge</span>
+            </a>
+
+            <nav class="wb-nav-menu">
+                <a href="#about" class="wb-nav-link wb-interactive">About</a>
+                <a href="#workflow" class="wb-nav-link wb-interactive">Workflow</a>
+                <a href="#escrow" class="wb-nav-link wb-interactive">Escrow</a>
+            </nav>
+
+            <div class="wb-nav-controls">
+                <button type="button"
+                        id="wbThemeToggle"
+                        class="wb-theme-btn wb-interactive"
+                        title="Switch Dark / Light Mode"
+                        aria-label="Toggle Theme">
+                    <i class="bi bi-moon-stars-fill" id="wbThemeIcon"></i>
+                </button>
+
+                <a asp-controller="Account" asp-action="Login" class="wb-btn wb-btn-surface wb-interactive">
+                    <span>Sign In</span>
+                </a>
+
+                <a asp-controller="Account" asp-action="Register" class="wb-btn wb-btn-orange wb-interactive">
+                    <span>Join Us</span>
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Interactive Kinetic Hero Section -->
+    <section class="wb-hero-stage" id="wbHeroStage">
+        <span class="wb-crosshair top-left"><i class="bi bi-plus-lg"></i></span>
+        <span class="wb-crosshair top-right"><i class="bi bi-plus-lg"></i></span>
+        <span class="wb-crosshair bottom-left"><i class="bi bi-plus-lg"></i></span>
+        <span class="wb-crosshair bottom-right"><i class="bi bi-plus-lg"></i></span>
+        <span class="wb-blueprint-tag">GRID 12-COL · WORKBRIDGE STUDIO</span>
+
+        <!-- 1. شاشة كمبيوتر قديمة كرتونية -->
+        <div class="wb-doodle-item wb-doodle-crt wb-interactive" data-speed="34" data-rot="-6" title="Retro Workspace">
+            <svg viewBox="0 0 180 165" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M58 134H122L132 152H48L58 134Z" fill="#FF9418" stroke="#0B2D59" stroke-width="4" stroke-linejoin="round" />
+                <rect x="40" y="150" width="100" height="10" rx="5" fill="#0B2D59" />
+                <rect x="16" y="14" width="148" height="122" rx="22" fill="#FFFFFF" stroke="#0B2D59" stroke-width="4.5" />
+                <rect x="24" y="22" width="132" height="94" rx="14" fill="#F5F7FA" stroke="#0B2D59" stroke-width="3.5" />
+                <rect x="33" y="30" width="114" height="76" rx="10" fill="#0878E8" stroke="#0B2D59" stroke-width="3.5" />
+                <path d="M48 78C64 52 116 52 132 78" stroke="#FF9418" stroke-width="5" stroke-linecap="round" />
+                <rect x="48" y="42" width="38" height="7" rx="3.5" fill="#FFFFFF" />
+                <rect x="92" y="42" width="22" height="7" rx="3.5" fill="#FF9418" />
+                <rect x="54" y="88" width="72" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.85" />
+                <path d="M42 38L52 38" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
+                <circle cx="136" cy="124" r="5" fill="#FF9418" stroke="#0B2D59" stroke-width="2.5" />
+                <rect x="36" y="121" width="28" height="6" rx="3" fill="#0B2D59" />
+                <rect x="70" y="121" width="14" height="6" rx="3" fill="#0878E8" />
+            </svg>
+        </div>
+
+        <!-- 2. كاميرا احترافية كرتونية -->
+        <div class="wb-doodle-item wb-doodle-camera wb-interactive" data-speed="-36" data-rot="7" title="Pro Creative Gear">
+            <svg viewBox="0 0 185 155" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="34" y="24" width="24" height="14" rx="5" fill="#FF9418" stroke="#0B2D59" stroke-width="4" />
+                <path d="M68 36L78 18H116L126 36H68Z" fill="#0878E8" stroke="#0B2D59" stroke-width="4" stroke-linejoin="round" />
+                <rect x="86" y="24" width="22" height="6" rx="3" fill="#FFFFFF" />
+                <rect x="16" y="36" width="153" height="102" rx="20" fill="#FFFFFF" stroke="#0B2D59" stroke-width="4.5" />
+                <path d="M18 54C18 44.0589 26.0589 36 36 36H149C158.941 36 167 44.0589 167 54V62H18V54Z" fill="#0B2D59" />
+                <rect x="134" y="44" width="20" height="11" rx="4" fill="#FF9418" />
+                <circle cx="36" cy="49" r="5" fill="#0878E8" />
+                <circle cx="94" cy="92" r="36" fill="#0B2D59" stroke="#0B2D59" stroke-width="4" />
+                <circle cx="94" cy="92" r="27" fill="#0878E8" stroke="#FFFFFF" stroke-width="3.5" />
+                <circle cx="94" cy="92" r="16" fill="#0B2D59" stroke="#FF9418" stroke-width="3.5" />
+                <circle cx="94" cy="92" r="7" fill="#0878E8" />
+                <circle cx="85" cy="83" r="4.5" fill="#FFFFFF" />
+                <circle cx="102" cy="100" r="2.5" fill="#FFFFFF" />
+            </svg>
+        </div>
+
+        <!-- 3. كوب قهوة كرتوني -->
+        <div class="wb-doodle-item wb-doodle-mug wb-interactive" data-speed="24" data-rot="5" title="Focus & Build">
+            <svg viewBox="0 0 160 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M56 32C56 24 64 22 64 14" stroke="#FF9418" stroke-width="4" stroke-linecap="round" />
+                <path d="M78 30C78 22 86 20 86 12" stroke="#0878E8" stroke-width="4" stroke-linecap="round" />
+                <path d="M100 32C100 24 108 22 108 14" stroke="#0B2D59" stroke-width="4" stroke-linecap="round" />
+                <path d="M122 58H134C142.837 58 150 65.1634 150 74V88C150 96.8366 142.837 104 134 104H122" stroke="#0B2D59" stroke-width="5" stroke-linecap="round" />
+                <path d="M32 46H122V106C122 121.464 109.464 134 94 134H60C44.536 134 32 121.464 32 106V46Z" fill="#FFFFFF" stroke="#0B2D59" stroke-width="4.5" stroke-linejoin="round" />
+                <rect x="34" y="66" width="86" height="36" fill="#FF9418" />
+                <path d="M48 88C62 72 92 72 106 88" stroke="#0B2D59" stroke-width="4.5" stroke-linecap="round" />
+                <circle cx="77" cy="92" r="4" fill="#FFFFFF" />
+            </svg>
+        </div>
+
+        <!-- 4. لوحة تصميم وقلم فيكتور كرتوني -->
+        <div class="wb-doodle-item wb-doodle-palette wb-interactive" data-speed="-26" data-rot="-6" title="Design & Code">
+            <svg viewBox="0 0 170 155" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="18" y="22" width="124" height="104" rx="18" fill="#FFFFFF" stroke="#0B2D59" stroke-width="4.5" />
+                <rect x="18" y="22" width="124" height="26" rx="14" fill="#0B2D59" />
+                <circle cx="34" cy="35" r="4" fill="#FF9418" />
+                <circle cx="47" cy="35" r="4" fill="#0878E8" />
+                <circle cx="60" cy="35" r="4" fill="#FFFFFF" />
+                <rect x="32" y="60" width="28" height="28" rx="8" fill="#0878E8" stroke="#0B2D59" stroke-width="3" />
+                <rect x="66" y="60" width="28" height="28" rx="8" fill="#FF9418" stroke="#0B2D59" stroke-width="3" />
+                <rect x="100" y="60" width="28" height="28" rx="8" fill="#0B2D59" />
+                <rect x="32" y="98" width="96" height="12" rx="6" fill="#F5F7FA" stroke="#0B2D59" stroke-width="3" />
+                <g transform="rotate(-28 134 114)">
+                    <rect x="122" y="64" width="22" height="68" rx="8" fill="#FF9418" stroke="#0B2D59" stroke-width="4" />
+                    <path d="M122 130L133 148L144 130H122Z" fill="#FFFFFF" stroke="#0B2D59" stroke-width="4" stroke-linejoin="round" />
+                    <circle cx="133" cy="144" r="2.5" fill="#0B2D59" />
+                </g>
+            </svg>
+        </div>
+
+        <div class="wb-sticker-top wb-interactive" data-speed="16">
+            <i class="bi bi-shield-fill-check"></i>
+            <span>100% Escrow Protected</span>
+        </div>
+
+        <div class="wb-hero-center">
+            <div class="wb-eyebrow-pill">
+                <i class="bi bi-circle-fill"></i>
+                <span>FREELANCE & MILESTONE WORKSPACE</span>
+            </div>
+
+            <h1 class="wb-hero-headline">
+                The Smart <span class="wb-highlight-box">Bridge</span> Between
+                Skilled Freelancers & <span class="wb-accent-word">Bold</span> Clients.
+            </h1>
+
+            <p class="wb-hero-subtext">
+                <strong>WorkBridge</strong> eliminates freelance friction with automatic skill-based job matching,
+                structured milestone tracking, and guaranteed escrow payouts for every single stage.
+            </p>
+
+            <div class="wb-hero-actions">
+                <a asp-controller="Account" asp-action="Register" class="wb-btn wb-btn-orange wb-btn-lg wb-interactive">
+                    <span>Join Us Now</span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+
+                <a asp-controller="Account" asp-action="Login" class="wb-btn wb-btn-blue wb-btn-lg wb-interactive">
+                    <i class="bi bi-box-arrow-in-right"></i>
+                    <span>Sign In</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="wb-metrics-strip">
+            <div class="wb-metric-item wb-interactive">
+                <i class="bi bi-people-fill"></i>
+                <div>
+                    <strong>@stats.FreelancersCount+</strong>
+                    <span>Verified Freelancers</span>
+                </div>
+            </div>
+            <div class="wb-metric-item wb-interactive">
+                <i class="bi bi-buildings-fill"></i>
+                <div>
+                    <strong>@stats.ClientsCount+</strong>
+                    <span>Active Companies</span>
+                </div>
+            </div>
+            <div class="wb-metric-item wb-interactive">
+                <i class="bi bi-briefcase-fill"></i>
+                <div>
+                    <strong>@stats.OpenJobsCount</strong>
+                    <span>Open Projects</span>
+                </div>
+            </div>
+            <div class="wb-metric-item wb-interactive">
+                <i class="bi bi-lock-fill"></i>
+                <div>
+                    <strong>@stats.EscrowSuccess</strong>
+                    <span>Escrow Secured</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About WorkBridge Cards -->
+    <section id="about" class="wb-section-block">
+        <div class="wb-section-header">
+            <span class="wb-section-kicker">01 / CORE ARCHITECTURE</span>
+            <h2>Built for Clarity, Speed & Financial Trust</h2>
+        </div>
+
+        <div class="wb-cards-trio">
+            <article class="wb-feature-card wb-interactive">
+                <div class="wb-card-top">
+                    <span class="wb-icon-box bg-blue"><i class="bi bi-cpu-fill"></i></span>
+                    <span class="wb-card-index">01</span>
+                </div>
+                <h3>Precision Skill Matching</h3>
+                <p>Freelancers list their verified stack and years of experience so the platform surfaces only relevant, high-fit jobs.</p>
+            </article>
+
+            <article class="wb-feature-card wb-interactive" id="escrow">
+                <div class="wb-card-top">
+                    <span class="wb-icon-box bg-orange"><i class="bi bi-safe2-fill"></i></span>
+                    <span class="wb-card-index">02</span>
+                </div>
+                <h3>Milestone Escrow Lock</h3>
+                <p>Clients fund the contract upfront into escrow. Every completed milestone unlocks its dedicated payout immediately upon review.</p>
+            </article>
+
+            <article class="wb-feature-card wb-interactive">
+                <div class="wb-card-top">
+                    <span class="wb-icon-box bg-navy"><i class="bi bi-grid-1x2-fill"></i></span>
+                    <span class="wb-card-index">03</span>
+                </div>
+                <h3>Real-Time Bento Workspace</h3>
+                <p>Track proposals, active contracts, upcoming deadlines, and client threads inside one unified control center.</p>
+            </article>
+        </div>
+    </section>
+
+    <!-- Dual Workflow Section -->
+    <section id="workflow" class="wb-section-block">
+        <div class="wb-section-header">
+            <span class="wb-section-kicker">02 / TWO SIDES, ONE SYSTEM</span>
+            <h2>How WorkBridge Connects Both Worlds</h2>
+        </div>
+
+        <div class="wb-split-grid">
+            <div class="wb-role-card wb-interactive">
+                <div class="wb-role-header">
+                    <span class="wb-role-pill bg-blue">FOR FREELANCERS</span>
+                    <i class="bi bi-laptop"></i>
+                </div>
+                <h3>Turn Verified Skills Into Predictable Payouts</h3>
+                <ul class="wb-clean-list">
+                    <li><i class="bi bi-check-circle-fill"></i> Build your portfolio profile and set your hourly rate.</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Send competitive bids on skill-matched projects.</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Complete milestones with zero payment anxiety.</li>
+                </ul>
+                <a asp-controller="Account" asp-action="Register" asp-route-role="Freelancer" class="wb-btn wb-btn-blue wb-interactive">
+                    <span>Join as Freelancer</span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="wb-role-card wb-interactive">
+                <div class="wb-role-header">
+                    <span class="wb-role-pill bg-orange">FOR CLIENTS & TEAMS</span>
+                    <i class="bi bi-building"></i>
+                </div>
+                <h3>Hire Fast & Release Funds Only on Delivery</h3>
+                <ul class="wb-clean-list">
+                    <li><i class="bi bi-check-circle-fill"></i> Post jobs with clear budgets, timelines, and required skills.</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Compare proposals and chat directly with candidates.</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Approve each milestone before releasing escrow funds.</li>
+                </ul>
+                <a asp-controller="Account" asp-action="Register" asp-route-role="Client" class="wb-btn wb-btn-orange wb-interactive">
+                    <span>Hire on WorkBridge</span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Final Join Us CTA -->
+    <section class="wb-bottom-cta">
+        <div class="wb-cta-content">
+            <span class="wb-eyebrow-pill orange-pill">
+                <i class="bi bi-stars"></i> READY TO START?
+            </span>
+            <h2>Cross the Bridge to Better Freelancing Today.</h2>
+            <p>Create your free account in seconds as a Freelancer, Client, or Both.</p>
+        </div>
+        <a asp-controller="Account" asp-action="Register" class="wb-btn wb-btn-orange wb-btn-lg wb-interactive">
+            <span>Join Us</span>
+            <i class="bi bi-arrow-up-right"></i>
+        </a>
+    </section>
+
+    <footer class="wb-home-footer">
+        <span>WorkBridge Platform · @DateTime.Now.Year</span>
+        <span>Built with Precision & Trust</span>
+    </footer>
+</div>

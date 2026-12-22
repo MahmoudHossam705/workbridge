@@ -1,0 +1,43 @@
+﻿@model WBP.Models.Client
+@{
+    ViewData["Title"] = "Client Profile";
+}
+<div style="max-width:860px;margin:20px auto 48px;padding:0 16px;color:#eef4fc;">
+    @await Html.PartialAsync("_TopBar")
+    <div style="background:#0B2D59;border:2px solid rgba(8,120,232,.52);border-radius:18px;padding:24px;margin-top:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div>
+                <h1 style="margin:0;color:#fff;font-weight:800;">@Model.C_FirstName @Model.C_LastName</h1>
+                <p style="margin:4px 0 0;color:#bfd0e6;">@(Model.CompanyName ?? "No company set")</p>
+            </div>
+            <a asp-action="Edit" asp-route-id="@Model.ClientID"
+               style="padding:10px 18px;border-radius:11px;background:#ff6a00;color:#fff;font-weight:700;text-decoration:none;">
+                Edit Profile
+            </a>
+        </div>
+        <hr style="border-color:rgba(255,255,255,.14);margin:18px 0;" />
+        <p><strong>Email:</strong> @Model.ClntEmail</p>
+        <p><strong>Verified:</strong> @(Model.Verified ? "Yes" : "No")</p>
+        <p><strong>Posted Jobs:</strong> @Model.Jobs.Count</p>
+        <h4 style="margin-top:18px;">Addresses</h4>
+        <ul>
+            @foreach (var a in Model.Client_Addresses)
+            {
+                <li style="margin-bottom:6px;">
+                    @a.AddressCompany
+                    <form asp-action="RemoveAddress" method="post" style="display:inline;margin-left:8px;">
+                        <input type="hidden" name="clientId" value="@Model.ClientID" />
+                        <input type="hidden" name="address" value="@a.AddressCompany" />
+                        <button type="submit" style="background:#e5484d;color:#fff;border:0;border-radius:6px;padding:2px 8px;cursor:pointer;">Remove</button>
+                    </form>
+                </li>
+            }
+        </ul>
+        <form asp-action="AddAddress" method="post" style="display:flex;gap:8px;margin-top:10px;">
+            <input type="hidden" name="clientId" value="@Model.ClientID" />
+            <input type="text" name="address" placeholder="Add company address..." required
+                   style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(8,120,232,.45);background:#071e3d;color:#fff;" />
+            <button type="submit" style="padding:9px 16px;border-radius:10px;border:0;background:#ff6a00;color:#fff;font-weight:700;cursor:pointer;">Add</button>
+        </form>
+    </div>
+</div>

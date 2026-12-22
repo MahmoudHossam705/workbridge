@@ -1,0 +1,37 @@
+﻿@{
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var isOnDashboard = currentAction.Equals("Dashboard", StringComparison.OrdinalIgnoreCase);
+}
+
+<header class="wb-auth-topbar">
+    <a asp-controller="Home" asp-action="Index" class="wb-brand-box wb-interactive">
+        <img src="~/images/workbridge-logo.jpg"
+             onerror="this.onerror=null;this.src='/images/workbridge-logo.png';"
+             alt="workbridge"
+             class="wb-brand-logo-transparent" />
+        <span class="wb-brand-name">workbridge</span>
+    </a>
+
+    <div class="wb-nav-controls">
+        <button type="button"
+                id="wbThemeToggle"
+                class="wb-theme-btn wb-interactive"
+                title="Switch Dark / Light Mode"
+                aria-label="Toggle Theme">
+            <i class="bi bi-moon-stars-fill" id="wbThemeIcon"></i>
+        </button>
+
+        @if (!isOnDashboard)
+        {
+            <a asp-controller="Freelancer" asp-action="Dashboard" class="wb-btn wb-btn-surface wb-interactive">
+                <i class="bi bi-grid-3x3-gap-fill"></i>
+                <span>Dashboard</span>
+            </a>
+        }
+
+        <a asp-controller="Home" asp-action="Index" class="wb-btn wb-btn-surface wb-interactive">
+            <i class="bi bi-arrow-left"></i>
+            <span>Home</span>
+        </a>
+    </div>
+</header>

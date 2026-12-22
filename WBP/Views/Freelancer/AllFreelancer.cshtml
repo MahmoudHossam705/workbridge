@@ -1,0 +1,56 @@
+﻿@model IEnumerable<WBP.Models.Freelancer>
+
+@{
+    ViewData["Title"] = "All Freelancers";
+}
+
+<div class="container mb-3">
+    @await Html.PartialAsync("_TopBar")
+</div>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>All Freelancers</h2>
+        <a asp-action="Add" class="btn btn-success">+ Add New</a>
+    </div>
+
+    <table class="table table-bordered table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Headline</th>
+                <th>Hourly Rate</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-center">No freelancers found.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var f in Model)
+                {
+                    <tr>
+                        <td>@f.FreelancerID</td>
+                        <td>@f.FR_FirstName @f.FR_LastName</td>
+                        <td>@f.FR_Email</td>
+                        <td>@f.Headline</td>
+                        <td>@f.HourlyRate</td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@f.FreelancerID" class="btn btn-sm btn-info">Details</a>
+                            <a asp-action="Edit" asp-route-id="@f.FreelancerID" class="btn btn-sm btn-warning">Edit</a>
+                            <a asp-action="Remove" asp-route-id="@f.FreelancerID" class="btn btn-sm btn-danger"
+                               onclick="return confirm('Are you sure you want to remove this freelancer?');">Remove</a>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

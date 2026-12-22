@@ -1,0 +1,433 @@
+﻿@{
+    ViewData["Title"] = "Client Hiring Workspace";
+    var today = DateTime.Today;
+    var activeTab = Context.Request.Query["tab"].ToString();
+    if (string.IsNullOrEmpty(activeTab)) activeTab = "tab-overview";
+
+    var client = new
+    {
+        ContactName = "Sophia Brown",
+        CompanyName = "Horizon Tech",
+        Email = "sophia@horizontech.io",
+        Location = "Cairo, Egypt",
+        Industry = "Enterprise FinTech & SaaS",
+        Avatar = "https://i.pravatar.cc/150?img=32"
+    };
+
+    var kpis = new
+    {
+        TotalEscrowFunded = 12500m,
+        LockedInMilestones = 4800m,
+        ReleasedToTalent = 7700m,
+        OpenJobsCount = 3,
+        IncomingProposalsCount = 14,
+        HiredFreelancersCount = 3,
+        AvgRatingGiven = "4.9"
+    };
+
+    var hiredTalent = new[] {
+        new { Initials = "OH", Name = "Omar Hassan", Role = ".NET & SQL Architect", Rate = "$45/hr" },
+        new { Initials = "SN", Name = "Sara Nabil", Role = "Senior UI/UX Designer", Rate = "$38/hr" },
+        new { Initials = "KA", Name = "Kareem Adel", Role = "DevOps & Cloud Engineer", Rate = "$50/hr" }
+    };
+
+    var postedJobs = new[] {
+        new {
+            Id = 101, Title = "ASP.NET Core Payment Gateway API", Budget = 4500m, ProposalsCount = 6, Status = "Reviewing Bids",
+            TopProposals = new[] {
+                new { Freelancer = "Omar Hassan", Bid = 4350m, Days = "14 Days", Rating = "5.0", Accepted = false },
+                new { Freelancer = "Youssef Tarek", Bid = 4500m, Days = "18 Days", Rating = "4.8", Accepted = false }
+            }
+        },
+        new {
+            Id = 102, Title = "Mobile Banking UI Design System", Budget = 2400m, ProposalsCount = 8, Status = "Open",
+            TopProposals = new[] {
+                new { Freelancer = "Sara Nabil", Bid = 2300m, Days = "10 Days", Rating = "5.0", Accepted = true }
+            }
+        }
+    };
+
+    var clientContracts = new[] {
+        new {
+            Id = 1, Title = "Clinical Data Dashboard", Freelancer = "Omar Hassan", EscrowTotal = 3200m, Released = 1600m,
+            Milestones = new[] {
+                new { No = 1, Name = "ERD & Database Schema", Amount = 1600m, Status = "Released" },
+                new { No = 2, Name = "Dashboard API & Sprint Review", Amount = 1600m, Status = "Ready for Approval" }
+            }
+        }
+    };
+}
+
+<div class="wb-dash-shell">
+    <!-- Left Sidebar -->
+    <aside class="wb-dash-sidebar">
+        <a asp-controller="Home" asp-action="Index" class="wb-dash-brand wb-interactive" title="WorkBridge Home">
+            <img src="~/images/workbridge-logo.jpg" onerror="this.onerror=null;this.src='/images/workbridge-logo.png';" alt="WorkBridge" class="wb-dash-logo" />
+        </a>
+
+        <nav class="wb-dash-nav">
+            <button type="button" class="wb-dash-nav-btn wb-interactive @(activeTab == "tab-overview" ? "active" : "")" data-tab="tab-overview" title="Client Overview">
+                <i class="bi bi-grid-fill"></i>
+            </button>
+            <button type="button" class="wb-dash-nav-btn wb-interactive @(activeTab == "tab-company" ? "active" : "")" data-tab="tab-company" title="Company Profile">
+                <i class="bi bi-building"></i>
+            </button>
+            <button type="button" class="wb-dash-nav-btn wb-interactive @(activeTab == "tab-posted-jobs" ? "active" : "")" data-tab="tab-posted-jobs" title="Posted Jobs & Incoming Proposals">
+                <i class="bi bi-people-fill"></i>
+            </button>
+            <button type="button" class="wb-dash-nav-btn wb-interactive @(activeTab == "tab-escrow-contracts" ? "active" : "")" data-tab="tab-escrow-contracts" title="Escrow & Milestone Approvals">
+                <i class="bi bi-safe2-fill"></i>
+            </button>
+        </nav>
+
+        <div class="wb-dash-sidebar-bottom">
+            <button type="button" id="wbThemeToggle" class="wb-theme-btn wb-dash-theme-btn wb-interactive" title="Switch Theme">
+                <i class="bi bi-moon-stars-fill" id="wbThemeIcon"></i>
+            </button>
+            <img src="@client.Avatar" alt="@client.CompanyName" class="wb-dash-avatar" title="@client.CompanyName (Client)" />
+            <a asp-controller="Home" asp-action="Index" class="wb-dash-exit-btn wb-interactive" title="Sign Out">
+                <i class="bi bi-box-arrow-left"></i>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="wb-dash-main">
+        <!-- TAB 1: CLIENT OVERVIEW -->
+        <section id="tab-overview" class="wb-tab-panel @(activeTab == "tab-overview" ? "active" : "")">
+            <div class="wb-dash-hero">
+                <div class="wb-dash-hero-left">
+                    <span class="wb-dash-pill" style="background-color: var(--c-orange); color: #0B2D59;">
+                        <i class="bi bi-building" style="color: #0B2D59;"></i>
+                        <span>CLIENT HIRING WORKSPACE</span>
+                    </span>
+                    <h1>Welcome back, @client.CompanyName</h1>
+                    <p>Post new projects, compare freelancer bids, and release escrow funds upon milestone delivery.</p>
+                </div>
+
+                <div class="wb-dash-hero-right">
+                    <button type="button" class="wb-btn wb-btn-orange wb-interactive" onclick="openPostJobModal()">
+                        <i class="bi bi-plus-lg"></i>
+                        <span>Post a New Job</span>
+                    </button>
+                    <button type="button" class="wb-btn wb-btn-blue wb-interactive" onclick="switchTab('tab-posted-jobs')">
+                        <i class="bi bi-inbox-fill"></i>
+                        <span>Review Proposals (@kpis.IncomingProposalsCount)</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="wb-bento-grid-2">
+                <!-- Hired Freelancers -->
+                <div class="wb-dash-card">
+                    <div class="wb-dash-card-head">
+                        <h3>Hired Freelancers <span class="wb-count-tag">@hiredTalent.Length</span></h3>
+                        <button type="button" class="wb-circle-btn wb-interactive" onclick="switchTab('tab-escrow-contracts')">
+                            <i class="bi bi-arrow-up-right"></i>
+                        </button>
+                    </div>
+                    <div class="wb-clients-row">
+                        @foreach (var t in hiredTalent)
+                        {
+                            <div class="wb-client-box wb-interactive">
+                                <div class="wb-client-initials" style="background-color: #0B2D59;">@t.Initials<span class="wb-online-dot"></span></div>
+                                <strong>@t.Name</strong>
+                                <span>@t.Role · @t.Rate</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Escrow Vault & Spending -->
+                <div class="wb-dash-card">
+                    <div class="wb-dash-card-head">
+                        <div>
+                            <span class="wb-micro-label">TOTAL ESCROW FUNDED</span>
+                            <div class="wb-kpi-figure">$@kpis.TotalEscrowFunded.ToString("N0")</div>
+                            <span class="wb-escrow-note">
+                                <i class="bi bi-lock-fill"></i> $@kpis.LockedInMilestones.ToString("N0") active in Escrow · $@kpis.ReleasedToTalent.ToString("N0") Released
+                            </span>
+                        </div>
+                        <div class="wb-legend-box">
+                            <span><i class="bi bi-dot orange"></i> Funded</span>
+                            <span><i class="bi bi-dot blue"></i> Released</span>
+                        </div>
+                    </div>
+
+                    <div class="wb-chart-bars">
+                        <div class="wb-bar-item wb-interactive"><div class="wb-bar blue" style="height: 60%;"></div><span>W1</span></div>
+                        <div class="wb-bar-item wb-interactive"><div class="wb-bar orange" style="height: 85%;"></div><span>W2</span></div>
+                        <div class="wb-bar-item wb-interactive"><div class="wb-bar blue" style="height: 48%;"></div><span>W3</span></div>
+                        <div class="wb-bar-item wb-interactive"><div class="wb-bar orange" style="height: 94%;"></div><span>W4</span></div>
+                        <div class="wb-bar-item wb-interactive"><div class="wb-bar blue" style="height: 70%;"></div><span>W5</span></div>
+                        <div class="wb-bar-item wb-interactive"><div class="wb-bar orange" style="height: 78%;"></div><span>W6</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="wb-bento-grid-2">
+                <div class="wb-dash-card">
+                    <div class="wb-dash-card-head">
+                        <h3>Hiring Pipeline</h3>
+                        <span class="wb-orange-badge">@kpis.OpenJobsCount Active Jobs</span>
+                    </div>
+                    <div class="wb-stats-headline">
+                        <strong>@kpis.IncomingProposalsCount</strong>
+                        <span>Incoming Proposals</span>
+                        <div class="wb-rating-chip"><span>@kpis.AvgRatingGiven</span><i class="bi bi-star-fill"></i></div>
+                    </div>
+                    <div class="wb-mini-kpis">
+                        <div class="wb-mini-box wb-interactive">
+                            <span class="wb-mini-badge orange"><i class="bi bi-people-fill"></i></span>
+                            <strong>@kpis.HiredFreelancersCount</strong>
+                            <small>Active Contractors</small>
+                        </div>
+                        <div class="wb-mini-box wb-interactive">
+                            <span class="wb-mini-badge blue"><i class="bi bi-safe2-fill"></i></span>
+                            <strong>100%</strong>
+                            <small>Escrow Protected</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wb-stack-gap">
+                    <div class="wb-milestone-banner wb-interactive" onclick="switchTab('tab-escrow-contracts')">
+                        <div class="wb-ms-banner-top">
+                            <span class="wb-ms-tag"><i class="bi bi-exclamation-circle-fill"></i> APPROVAL NEEDED</span>
+                            <span class="wb-ms-arrow"><i class="bi bi-arrow-right"></i></span>
+                        </div>
+                        <h4>Review Milestone #2: Dashboard API ($1,600)</h4>
+                        <p>Submitted by Omar Hassan · Click to inspect & release escrow</p>
+                    </div>
+
+                    <div class="wb-dash-card wb-pro-summary">
+                        <div class="wb-pro-rate-box">
+                            <span class="wb-verified-chip"><i class="bi bi-patch-check-fill"></i> CLIENT</span>
+                            <div class="wb-rate-val" style="font-size: 1.15rem;">Verified</div>
+                        </div>
+                        <div class="wb-pro-details">
+                            <h4>@client.CompanyName</h4>
+                            <ul>
+                                <li><i class="bi bi-check-lg"></i> @client.Industry</li>
+                                <li><i class="bi bi-check-lg"></i> Contact: @client.ContactName</li>
+                            </ul>
+                            <button type="button" class="wb-btn wb-btn-blue wb-btn-sm wb-interactive" onclick="switchTab('tab-company')">Company Settings</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: COMPANY PROFILE -->
+        <section id="tab-company" class="wb-tab-panel @(activeTab == "tab-company" ? "active" : "")">
+            <div class="wb-profile-top-card">
+                <div class="wb-profile-identity">
+                    <img src="@client.Avatar" alt="Company" class="wb-profile-photo" />
+                    <div>
+                        <div class="wb-profile-name-row">
+                            <h2>@client.CompanyName</h2>
+                            <span class="wb-verified-chip"><i class="bi bi-patch-check-fill"></i> Verified Enterprise</span>
+                        </div>
+                        <p class="wb-profile-headline">@client.Industry · Hiring Manager: @client.ContactName</p>
+                        <div class="wb-profile-meta">
+                            <span><i class="bi bi-geo-alt-fill"></i> @client.Location</span>
+                            <span><i class="bi bi-envelope-fill"></i> @client.Email</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="wb-profile-rate-pill">$@kpis.TotalEscrowFunded.ToString("N0") Funded</div>
+            </div>
+
+            <div class="wb-dash-card">
+                <h3 style="margin-bottom: 14px;">Company Details</h3>
+                <form class="wb-dash-form" onsubmit="event.preventDefault(); alert('Company profile updated!');">
+                    <div class="wb-input-row">
+                        <div class="wb-input-group">
+                            <label>Company Name</label>
+                            <div class="wb-input-wrap">
+                                <i class="bi bi-buildings-fill wb-input-icon"></i>
+                                <input type="text" value="@client.CompanyName" required />
+                            </div>
+                        </div>
+                        <div class="wb-input-group">
+                            <label>Industry</label>
+                            <div class="wb-input-wrap">
+                                <i class="bi bi-briefcase-fill wb-input-icon"></i>
+                                <input type="text" value="@client.Industry" required />
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="wb-btn wb-btn-orange wb-interactive">
+                        <i class="bi bi-check2-circle"></i><span>Save Company Info</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- TAB 3: POSTED JOBS & INCOMING PROPOSALS -->
+        <section id="tab-posted-jobs" class="wb-tab-panel @(activeTab == "tab-posted-jobs" ? "active" : "")">
+            <div class="wb-tab-banner-head">
+                <div>
+                    <h2>My Posted Jobs & Incoming Proposals</h2>
+                    <p>Compare freelancer bids and hire directly into an escrow contract</p>
+                </div>
+                <button type="button" class="wb-btn wb-btn-orange wb-interactive" onclick="openPostJobModal()">
+                    <i class="bi bi-plus-lg"></i><span>Post a Job</span>
+                </button>
+            </div>
+
+            <div class="wb-stack-gap">
+                @foreach (var job in postedJobs)
+                {
+                    <div class="wb-dash-card">
+                        <div class="wb-contract-top">
+                            <div>
+                                <h3>@job.Title <span class="wb-status-tag">@job.Status</span></h3>
+                                <p>Escrow Budget: <strong>$@job.Budget.ToString("N0")</strong> · @job.ProposalsCount Total Proposals</p>
+                            </div>
+                            <div class="wb-contract-price">$@job.Budget.ToString("N0")</div>
+                        </div>
+
+                        <div class="wb-stack-gap" style="margin-top: 14px;">
+                            @foreach (var prop in job.TopProposals)
+                            {
+                                <div class="wb-milestone-item">
+                                    <span><strong>@prop.Freelancer</strong> · Rating @prop.Rating ★ · Delivery: @prop.Days</span>
+                                    <strong>Bid: $@prop.Bid.ToString("N0")</strong>
+                                    @if (prop.Accepted)
+                                    {
+                                        <span class="wb-sent-pill"><i class="bi bi-check2-circle"></i> Hired</span>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="wb-btn wb-btn-blue wb-btn-sm wb-interactive" onclick="acceptProposalDemo(this, '@prop.Freelancer')">
+                                            <span>Accept & Fund Escrow</span><i class="bi bi-check-lg"></i>
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <!-- TAB 4: ESCROW & MILESTONE APPROVALS -->
+        <section id="tab-escrow-contracts" class="wb-tab-panel @(activeTab == "tab-escrow-contracts" ? "active" : "")">
+            <div class="wb-tab-banner-head">
+                <div>
+                    <h2>Escrow Vault & Milestone Releases</h2>
+                    <p>Approve completed deliverables to release locked funds to freelancers</p>
+                </div>
+            </div>
+
+            <div class="wb-stack-gap">
+                @foreach (var c in clientContracts)
+                {
+                    <div class="wb-dash-card">
+                        <div class="wb-contract-top">
+                            <div>
+                                <h3>@c.Title</h3>
+                                <p>Freelancer: <strong>@c.Freelancer</strong> · Released: <strong>$@c.Released.ToString("N0")</strong> / $@c.EscrowTotal.ToString("N0")</p>
+                            </div>
+                            <div class="wb-contract-price">$@c.EscrowTotal.ToString("N0")</div>
+                        </div>
+
+                        <div class="wb-stack-gap" style="margin-top: 14px;">
+                            @foreach (var ms in c.Milestones)
+                            {
+                                <div class="wb-milestone-item">
+                                    <span><strong>#@ms.No</strong> @ms.Name ($@ms.Amount.ToString("N0"))</span>
+                                    @if (ms.Status == "Released")
+                                    {
+                                        <span class="wb-sent-pill"><i class="bi bi-shield-fill-check"></i> Funds Released</span>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="wb-btn wb-btn-orange wb-btn-sm wb-interactive" onclick="releaseEscrowDemo(this, @ms.Amount)">
+                                            <span>Approve & Release $@ms.Amount.ToString("N0")</span><i class="bi bi-unlock-fill"></i>
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+    </main>
+
+    <!-- Right Panel -->
+    <aside class="wb-dash-right">
+        <div class="wb-dash-card">
+            <div class="wb-dash-card-head">
+                <h4 id="calMonthTitle">@today.ToString("MMMM, yyyy")</h4>
+                <div class="wb-cal-nav">
+                    <button type="button" class="wb-interactive" onclick="shiftWeek(-1)"><i class="bi bi-chevron-left"></i></button>
+                    <button type="button" class="wb-interactive" onclick="shiftWeek(1)"><i class="bi bi-chevron-right"></i></button>
+                </div>
+            </div>
+            <div class="wb-cal-grid" id="calWeekStrip"></div>
+        </div>
+
+        <div class="wb-dash-card">
+            <div class="wb-dash-card-head"><h3>Client Alerts</h3></div>
+            <div class="wb-stack-gap">
+                <div class="wb-noti-box wb-interactive unread" onclick="markNotiRead(this)">
+                    <div class="wb-noti-badge" style="background-color: var(--c-orange); color: #0B2D59;"><i class="bi bi-flag-fill"></i></div>
+                    <div class="wb-noti-text"><p>Omar Hassan submitted Milestone #2 for approval</p><span>15m ago</span></div>
+                    <span class="wb-noti-dot"></span>
+                </div>
+                <div class="wb-noti-box wb-interactive" onclick="markNotiRead(this)">
+                    <div class="wb-noti-badge"><i class="bi bi-person-plus-fill"></i></div>
+                    <div class="wb-noti-text"><p>3 new proposals on Payment Gateway API</p><span>3h ago</span></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<!-- Post a Job Modal -->
+<div class="wb-modal-overlay" id="postJobModal">
+    <div class="wb-modal-window">
+        <div class="wb-dash-card-head">
+            <h3>Post a New Job</h3>
+            <button type="button" class="wb-circle-btn wb-interactive" onclick="closePostJobModal()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <form class="wb-dash-form" onsubmit="event.preventDefault(); closePostJobModal(); alert('Job published and ready for freelancer proposals!');">
+            <div class="wb-input-group">
+                <label>Project Title</label>
+                <div class="wb-input-wrap">
+                    <i class="bi bi-briefcase-fill wb-input-icon"></i>
+                    <input type="text" placeholder="e.g., ASP.NET Core E-Commerce API" required />
+                </div>
+            </div>
+            <div class="wb-input-row">
+                <div class="wb-input-group">
+                    <label>Escrow Budget ($)</label>
+                    <div class="wb-input-wrap">
+                        <i class="bi bi-currency-dollar wb-input-icon"></i>
+                        <input type="number" step="50" placeholder="2500" required />
+                    </div>
+                </div>
+                <div class="wb-input-group">
+                    <label>Deadline</label>
+                    <div class="wb-input-wrap">
+                        <i class="bi bi-calendar-check-fill wb-input-icon"></i>
+                        <input type="date" required />
+                    </div>
+                </div>
+            </div>
+            <div class="wb-input-group">
+                <label>Required Skills</label>
+                <div class="wb-input-wrap">
+                    <i class="bi bi-cpu-fill wb-input-icon"></i>
+                    <input type="text" placeholder="ASP.NET Core, SQL Server, React" required />
+                </div>
+            </div>
+            <button type="submit" class="wb-btn wb-btn-orange wb-btn-full wb-interactive">
+                <span>Publish Job</span><i class="bi bi-arrow-right"></i>
+            </button>
+        </form>
+    </div>
+</div>

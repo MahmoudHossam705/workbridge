@@ -1,0 +1,965 @@
+﻿@if (TempData["Success"] != null)
+{
+    <div style="background:rgba(16,185,129,.18);border:1px solid rgba(52,211,153,.5);color:#6ee7b7;padding:10px 14px;border-radius:11px;margin:12px 0;font-weight:700;">
+        @TempData["Success"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div style="background:rgba(229,72,77,.16);border:1px solid rgba(229,72,77,.5);color:#ff8b8f;padding:10px 14px;border-radius:11px;margin:12px 0;font-weight:700;">
+        @TempData["Error"]
+    </div>
+}
+
+@{
+    var _role = ViewBag.Role as string ?? Context.Session.GetString("Role") ?? "";
+}
+@if (_role == "Client" || _role == "Both")
+{
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;">
+        <a asp-controller="Job" asp-action="Add"
+           style="display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:11px;background:#ff6a00;border:2px solid #ff9418;color:#fff;font-weight:700;text-decoration:none;">
+            <i class="bi bi-plus-circle-fill"></i><span>Post New Job</span>
+        </a>
+        <a asp-controller="Job" asp-action="AllJob" asp-route-mine="true"
+           style="display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:11px;background:rgba(8,120,232,.22);border:1.5px solid rgba(8,120,232,.6);color:#8ccaff;font-weight:700;text-decoration:none;">
+            <i class="bi bi-person-lines-fill"></i><span>My Posted Jobs</span>
+        </a>
+    </div>
+}
+@model IEnumerable<WBP.Models.Job>
+
+@{
+    ViewData["Title"] = "Browse & Select Jobs";
+    var jobs = Model?.ToList() ?? new List<WBP.Models.Job>();
+    var currentFreelancerId = ViewBag.CurrentFreelancerId as int?;
+
+    var totalJobs = jobs.Count;
+    var withSkillsCount = jobs.Count(j => j.JOB_SKILLs != null && j.JOB_SKILLs.Any(js => js?.Skill != null));
+    var totalProposals = jobs.Sum(j => j.Proposals?.Count ?? 0);
+    var activeClients = jobs.Where(j => j.Client != null).Select(j => j.Client.ClientID).Distinct().Count();
+}
+
+<style>
+    :root {
+        --jb-hdr-bg: #0B2D59;
+        --jb-hdr-deep: #071e3d;
+        --jb-hdr-border: rgba(8, 120, 232, 0.52);
+    }
+
+    .jb-top-wrap {
+        max-width: 1120px;
+        margin: 20px auto 0;
+        position: relative;
+        z-index: 3;
+    }
+
+    .jb-shell {
+        max-width: 1120px;
+        margin: 20px auto 54px;
+        position: relative;
+        z-index: 2;
+    }
+
+    .jb-doodles {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 0;
+    }
+
+    .jb-doodle {
+        position: absolute;
+        color: #FF9418;
+        opacity: 0.13;
+        will-change: translate, transform;
+    }
+
+        .jb-doodle.blue {
+            color: #0878E8;
+            opacity: 0.17;
+        }
+
+    .jb-doodle-inner {
+        display: inline-flex;
+        font-size: 2.3rem;
+        animation: jbFloat 6.2s ease-in-out infinite;
+    }
+
+    .jb-doodle.d1 {
+        top: 14%;
+        left: 3%;
+    }
+
+    .jb-doodle.d2 {
+        top: 24%;
+        right: 4%;
+    }
+
+        .jb-doodle.d2 .jb-doodle-inner {
+            animation-delay: -1.5s;
+        }
+
+    .jb-doodle.d3 {
+        bottom: 20%;
+        left: 5%;
+    }
+
+        .jb-doodle.d3 .jb-doodle-inner {
+            animation-delay: -3.1s;
+        }
+
+    .jb-doodle.d4 {
+        bottom: 13%;
+        right: 5%;
+    }
+
+        .jb-doodle.d4 .jb-doodle-inner {
+            animation-delay: -4.2s;
+        }
+
+    .jb-hero {
+        position: relative;
+        overflow: hidden;
+        background: var(--jb-hdr-bg);
+        border: 2px solid var(--jb-hdr-border);
+        border-radius: 18px;
+        padding: 26px 28px;
+        margin-bottom: 20px;
+        box-shadow: 0 14px 32px rgba(4, 16, 36, 0.44);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 22px;
+        flex-wrap: wrap;
+        animation: jbFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+        .jb-hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 26px 26px;
+            pointer-events: none;
+        }
+
+        .jb-hero::after {
+            content: "";
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            right: -60px;
+            top: -90px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 106, 0, 0.25) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+    .jb-hero-left {
+        position: relative;
+        z-index: 1;
+        max-width: 620px;
+    }
+
+    .jb-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        padding: 5px 12px;
+        border-radius: 99px;
+        background: rgba(255, 106, 0, 0.18);
+        border: 1px solid rgba(255, 148, 24, 0.45);
+        color: #ffb27a;
+    }
+
+    .jb-pill-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ff6a00;
+        animation: jbPulse 1.8s ease-in-out infinite;
+    }
+
+    .jb-hero h1 {
+        margin: 12px 0 6px;
+        font-size: 2rem;
+        font-weight: 800;
+        color: #fff;
+    }
+
+    .jb-hero p {
+        margin: 0;
+        color: #bfd0e6;
+        font-size: 0.94rem;
+    }
+
+    .jb-hero-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 16px;
+    }
+
+    .jb-hero-art {
+        position: relative;
+        z-index: 1;
+        width: 190px;
+        height: 124px;
+        flex-shrink: 0;
+        perspective: 700px;
+    }
+
+    .jb-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        cursor: pointer;
+        will-change: transform;
+        filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.35));
+        transition: filter 0.25s ease;
+    }
+
+        .jb-svg.is-hovered {
+            filter: drop-shadow(0 0 18px rgba(255, 148, 24, 0.5));
+        }
+
+    .jb-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: 12px;
+        border: 2px solid transparent;
+        font-weight: 700;
+        font-size: 0.88rem;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+        .jb-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+        }
+
+    .jb-btn-orange {
+        background: #ff6a00;
+        border-color: #ff9418;
+        color: #fff;
+    }
+
+        .jb-btn-orange:hover {
+            background: #ff821f;
+            color: #fff;
+        }
+
+    .jb-btn-blue {
+        background: #0878E8;
+        border-color: #3da0ff;
+        color: #fff;
+    }
+
+        .jb-btn-blue:hover {
+            background: #1a88f7;
+            color: #fff;
+        }
+
+    .jb-btn-ghost {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.24);
+        color: #fff;
+    }
+
+        .jb-btn-ghost:hover {
+            border-color: #ff6a00;
+            color: #fff;
+        }
+
+    .jb-btn-sm {
+        padding: 7px 14px;
+        font-size: 0.82rem;
+        border-radius: 10px;
+    }
+
+    /* KPI Strip */
+    .jb-kpi-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+
+    .jb-kpi {
+        background: var(--jb-hdr-bg);
+        border: 2px solid var(--jb-hdr-border);
+        border-radius: 16px;
+        padding: 16px 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        color: #eef4fc;
+        box-shadow: 0 10px 22px rgba(4, 16, 36, 0.34);
+        transition: transform 0.22s ease, border-color 0.22s ease;
+        animation: jbFadeUp 0.5s ease both;
+    }
+
+        .jb-kpi:hover {
+            transform: translateY(-4px);
+            border-color: #ff6a00;
+        }
+
+    .jb-kpi-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+
+        .jb-kpi-icon.orange {
+            background: rgba(255, 106, 0, 0.18);
+            color: #ff9418;
+        }
+
+        .jb-kpi-icon.blue {
+            background: rgba(8, 120, 232, 0.2);
+            color: #54a8ff;
+        }
+
+        .jb-kpi-icon.green {
+            background: rgba(16, 185, 129, 0.18);
+            color: #34d399;
+        }
+
+        .jb-kpi-icon.purple {
+            background: rgba(139, 92, 246, 0.2);
+            color: #b794f4;
+        }
+
+    .jb-kpi strong {
+        display: block;
+        font-size: 1.45rem;
+        font-weight: 800;
+        line-height: 1.1;
+    }
+
+    .jb-kpi span {
+        font-size: 0.78rem;
+        color: #9fb0c7;
+        font-weight: 600;
+    }
+
+    /* Toolbar */
+    .jb-toolbar {
+        background: var(--jb-hdr-bg);
+        border: 2px solid var(--jb-hdr-border);
+        border-radius: 16px;
+        padding: 12px 16px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        box-shadow: 0 10px 22px rgba(4, 16, 36, 0.34);
+    }
+
+    .jb-search {
+        position: relative;
+        flex: 1;
+        min-width: 220px;
+    }
+
+        .jb-search i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #ff9418;
+        }
+
+        .jb-search input {
+            width: 100%;
+            padding: 9px 14px 9px 38px;
+            border-radius: 10px;
+            border: 1.5px solid rgba(8, 120, 232, 0.4);
+            background: var(--jb-hdr-deep);
+            color: #eef4fc;
+            font-size: 0.88rem;
+            outline: none;
+        }
+
+            .jb-search input:focus {
+                border-color: #ff6a00;
+            }
+
+    .jb-filters {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .jb-filter-btn {
+        border: 1.5px solid rgba(255, 255, 255, 0.18);
+        background: transparent;
+        color: #d6e2f0;
+        padding: 6px 13px;
+        border-radius: 99px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+        .jb-filter-btn:hover {
+            border-color: #ff6a00;
+            transform: translateY(-2px);
+            color: #fff;
+        }
+
+        .jb-filter-btn.active {
+            background: #ff6a00;
+            border-color: #ff6a00;
+            color: #fff;
+        }
+
+    /* Jobs Grid */
+    .jb-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 18px;
+    }
+
+    .jb-card {
+        background: var(--jb-hdr-bg);
+        border: 2px solid var(--jb-hdr-border);
+        border-radius: 18px;
+        padding: 20px;
+        color: #eef4fc;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        box-shadow: 0 12px 26px rgba(4, 16, 36, 0.38);
+        transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+        animation: jbFadeUp 0.45s ease both;
+    }
+
+        .jb-card:hover {
+            transform: translateY(-5px);
+            border-color: #ff6a00;
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.42);
+        }
+
+    .jb-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .jb-id-chip {
+        font-family: 'Space Mono', monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: rgba(8, 120, 232, 0.22);
+        color: #6cb8ff;
+    }
+
+    .jb-prop-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 99px;
+        font-size: 0.74rem;
+        font-weight: 800;
+        background: rgba(255, 106, 0, 0.16);
+        border: 1px solid rgba(255, 148, 24, 0.4);
+        color: #ffb27a;
+    }
+
+    .jb-client-box {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--jb-hdr-deep);
+        border: 1px solid rgba(8, 120, 232, 0.28);
+        border-radius: 12px;
+        padding: 11px 13px;
+    }
+
+    .jb-client-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        background: rgba(8, 120, 232, 0.22);
+        color: #6cb8ff;
+        display: grid;
+        place-items: center;
+        font-size: 1.15rem;
+        flex-shrink: 0;
+    }
+
+    .jb-client-box strong {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.94rem;
+        color: #fff;
+    }
+
+    .jb-client-box small {
+        color: #9fb0c7;
+        font-size: 0.78rem;
+    }
+
+    .jb-skills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-height: 28px;
+    }
+
+    .jb-skill-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.4);
+        color: #34d399;
+        font-size: 0.76rem;
+        font-weight: 700;
+    }
+
+    .jb-card-foot {
+        display: flex;
+        gap: 10px;
+        margin-top: auto;
+        padding-top: 12px;
+        border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    }
+
+        .jb-card-foot .jb-btn {
+            flex: 1;
+        }
+
+    .jb-empty {
+        text-align: center;
+        background: var(--jb-hdr-bg);
+        border: 2px solid var(--jb-hdr-border);
+        border-radius: 18px;
+        padding: 48px 20px;
+        color: #eef4fc;
+    }
+
+    .jb-empty-icon {
+        width: 68px;
+        height: 68px;
+        border-radius: 18px;
+        background: rgba(255, 106, 0, 0.16);
+        color: #ff9418;
+        font-size: 2rem;
+        display: inline-grid;
+        place-items: center;
+        margin-bottom: 12px;
+        animation: jbFloat 4s ease-in-out infinite;
+    }
+
+    @@keyframes jbFadeUp {
+        from {
+            opacity: 0;
+            transform: translateY(15px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @@keyframes jbFloat {
+        0%, 100% {
+            transform: translateY(0px);
+        }
+
+        50% {
+            transform: translateY(-9px);
+        }
+    }
+
+    @@keyframes jbPulse {
+        0%, 100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        50% {
+            opacity: 0.45;
+            transform: scale(0.8);
+        }
+    }
+
+    @@media (max-width: 900px) {
+        .jb-kpi-strip {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .jb-kpi-strip {
+            grid-template-columns: 1fr;
+        }
+
+        .jb-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .jb-hero-art, .jb-doodles {
+            display: none;
+        }
+    }
+</style>
+
+<!-- Floating Background Shapes -->
+<div class="jb-doodles" aria-hidden="true">
+    <div class="jb-doodle d1 wb-doodle-item" data-speed="22" data-rot="-8">
+        <span class="jb-doodle-inner"><i class="bi bi-briefcase-fill"></i></span>
+    </div>
+    <div class="jb-doodle d2 blue wb-doodle-item" data-speed="-18" data-rot="10">
+        <span class="jb-doodle-inner"><i class="bi bi-search"></i></span>
+    </div>
+    <div class="jb-doodle d3 blue wb-doodle-item" data-speed="15" data-rot="6">
+        <span class="jb-doodle-inner"><i class="bi bi-building-fill"></i></span>
+    </div>
+    <div class="jb-doodle d4 wb-doodle-item" data-speed="-22" data-rot="-6">
+        <span class="jb-doodle-inner"><i class="bi bi-send-fill"></i></span>
+    </div>
+</div>
+
+<div class="jb-top-wrap">
+    @await Html.PartialAsync("_TopBar")
+</div>
+
+<div class="jb-shell">
+    <!-- Hero Banner -->
+    <div class="jb-hero">
+        <div class="jb-hero-left">
+            <span class="jb-pill">
+                <span class="jb-pill-dot"></span>
+                <span>SELECT JOBS &middot; MARKETPLACE</span>
+            </span>
+            <h1>Available Client Jobs</h1>
+            <p>Browse jobs posted by Client and Both accounts, inspect required skills, and select the project that fits you.</p>
+            <div class="jb-hero-actions">
+                <a href="javascript:history.back()" class="jb-btn jb-btn-ghost wb-interactive">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Back to Dashboard</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Mouse-Reactive Briefcase & Magnifier SVG -->
+        <div class="jb-hero-art" aria-label="Interactive select jobs graphic">
+            <svg id="jbHeroSvg" class="jb-svg wb-interactive" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle id="jbRing" cx="92" cy="60" r="46" stroke="#0878E8" stroke-width="2.2" stroke-dasharray="6 6" opacity="0.78" />
+                <g id="jbCase">
+                    <path d="M74 36V29C74 25.7 76.7 23 80 23H100C103.3 23 106 25.7 106 29V36" stroke="#FF9418" stroke-width="3.2" stroke-linecap="round" />
+                    <rect x="44" y="36" width="92" height="58" rx="12" fill="#071e3d" stroke="#FF9418" stroke-width="2.8" />
+                    <path d="M44 59H136" stroke="#0878E8" stroke-width="2.2" opacity="0.8" />
+                    <rect x="81" y="53" width="18" height="12" rx="4" fill="#FF6A00" />
+                </g>
+                <g id="jbLens">
+                    <circle cx="128" cy="78" r="18" fill="rgba(7,30,61,0.9)" stroke="#34d399" stroke-width="3.2" />
+                    <circle cx="128" cy="78" r="8" fill="#0878E8" opacity="0.38" />
+                    <line x1="141" y1="91" x2="154" y2="104" stroke="#FF9418" stroke-width="5" stroke-linecap="round" />
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="jb-kpi-strip">
+        <div class="jb-kpi wb-interactive">
+            <div class="jb-kpi-icon orange"><i class="bi bi-briefcase-fill"></i></div>
+            <div>
+                <strong>@totalJobs</strong>
+                <span>Available Jobs</span>
+            </div>
+        </div>
+        <div class="jb-kpi wb-interactive">
+            <div class="jb-kpi-icon blue"><i class="bi bi-building-fill"></i></div>
+            <div>
+                <strong>@activeClients</strong>
+                <span>Posting Clients</span>
+            </div>
+        </div>
+        <div class="jb-kpi wb-interactive">
+            <div class="jb-kpi-icon green"><i class="bi bi-lightning-charge-fill"></i></div>
+            <div>
+                <strong>@withSkillsCount</strong>
+                <span>With Skill Tags</span>
+            </div>
+        </div>
+        <div class="jb-kpi wb-interactive">
+            <div class="jb-kpi-icon purple"><i class="bi bi-send-fill"></i></div>
+            <div>
+                <strong>@totalProposals</strong>
+                <span>Total Proposals</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    @if (jobs.Any())
+    {
+        <div class="jb-toolbar">
+            <div class="jb-search">
+                <i class="bi bi-search"></i>
+                <input type="text" id="jbSearchInput" placeholder="Search by Job ID, client name, company, or skill..." />
+            </div>
+            <div class="jb-filters">
+                <button type="button" class="jb-filter-btn active wb-interactive" data-filter="all">All (@totalJobs)</button>
+                <button type="button" class="jb-filter-btn wb-interactive" data-filter="skills">Has Skills (@withSkillsCount)</button>
+                <button type="button" class="jb-filter-btn wb-interactive" data-filter="open">No Proposals (@jobs.Count(j => (j.Proposals?.Count ?? 0) == 0))</button>
+            </div>
+        </div>
+    }
+
+    <!-- Job Cards Grid -->
+    @if (!jobs.Any())
+    {
+        <div class="jb-empty">
+            <div class="jb-empty-icon"><i class="bi bi-briefcase"></i></div>
+            <h4 style="font-weight:800;">No jobs posted yet</h4>
+            <p style="color:#9fb0c7; margin:0;">Check back soon when clients publish new projects.</p>
+        </div>
+    }
+    else
+    {
+        <div class="jb-grid" id="jbGrid">
+            @{
+                var idx = 0;
+            }
+            @foreach (var j in jobs)
+            {
+                var clientName = j.Client != null ? $"{j.Client.C_FirstName} {j.Client.C_LastName}".Trim() : "Client";
+                var company = j.Client?.CompanyName ?? "";
+                var isVerified = j.Client?.Verified == true;
+                var skillNames = j.JOB_SKILLs?
+                    .Where(js => js?.Skill != null && !string.IsNullOrEmpty(js.Skill.NameSkill))
+                    .Select(js => js.Skill.NameSkill)
+                    .ToList() ?? new List<string>();
+                var propCount = j.Proposals?.Count ?? 0;
+                var searchText = $"{j.Job_ID} {clientName} {company} {string.Join(" ", skillNames)}".ToLowerInvariant();
+                var delay = $"{Math.Min(idx * 55, 440)}ms";
+                idx++;
+
+                <article class="jb-card wb-interactive"
+                         data-job-card
+                         data-has-skills="@(skillNames.Any() ? "1" : "0")"
+                         data-has-props="@(propCount > 0 ? "1" : "0")"
+                         data-search="@searchText"
+                         style="animation-delay:@delay;">
+
+                    <div class="jb-card-top">
+                        <span class="jb-id-chip">JOB #@j.Job_ID</span>
+                        <span class="jb-prop-chip">
+                            <i class="bi bi-send-fill"></i>
+                            @propCount @(propCount == 1 ? "Proposal" : "Proposals")
+                        </span>
+                    </div>
+
+                    @*
+                        TODO: لو حابب تظهر عنوان/ميزانية/وصف/موعد تسليم الوظيفة،
+                        فكّ التعليق وعدّل أسماء الخصائص طبقاً لملف Models/Job.cs عندك:
+                        <h4 style="margin:0; font-weight:800; color:#fff;">@j.Title</h4>
+                        <p style="margin:0; color:#bfd0e6; font-size:0.86rem;">@j.Description</p>
+                        <small style="color:#ff9418; font-weight:700;">Budget: $@j.Budget</small>
+                    *@
+
+                    <div class="jb-client-box">
+                        <div class="jb-client-avatar">
+                            <i class="bi bi-building-fill"></i>
+                        </div>
+                        <div>
+                            <strong>
+                                @(string.IsNullOrEmpty(clientName) ? "Client Account" : clientName)
+                                @if (isVerified)
+                                {
+                                    <i class="bi bi-patch-check-fill" style="color:#34d399;" title="Verified Client"></i>
+                                }
+                            </strong>
+                            <small>@(string.IsNullOrEmpty(company) ? "Independent Client" : company)</small>
+                        </div>
+                    </div>
+
+                    <div>
+                        <small style="display:block; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.06em; color:#9fb0c7; font-weight:700; margin-bottom:7px;">
+                            Required Skills
+                        </small>
+                        <div class="jb-skills">
+                            @if (skillNames.Any())
+                            {
+                                @foreach (var sk in skillNames)
+                                {
+                                    <span class="jb-skill-tag">
+                                        <i class="bi bi-lightning-charge-fill"></i>
+                                        @sk
+                                    </span>
+                                }
+                            }
+                            else
+                            {
+                                <span style="font-size:0.8rem; color:#9fb0c7;">No skills listed yet</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="jb-card-foot">
+                        <a asp-controller="Job"
+                           asp-action="Details"
+                           asp-route-id="@j.Job_ID"
+                           class="jb-btn jb-btn-blue jb-btn-sm wb-interactive">
+                            <i class="bi bi-info-circle-fill"></i>
+                            <span>Details</span>
+                        </a>
+
+                        <a asp-controller="Proposal"
+                           asp-action="Add"
+                           asp-route-jobId="@j.Job_ID"
+                           asp-route-freelancerId="@currentFreelancerId"
+                           class="jb-btn jb-btn-orange jb-btn-sm wb-interactive">
+                            <i class="bi bi-check2-circle"></i>
+                            <span>Select Job</span>
+                        </a>
+                    </div>
+                </article>
+            }
+        </div>
+
+        <div id="jbNoMatch" class="jb-empty" style="display:none; margin-top:16px;">
+            <div class="jb-empty-icon" style="width:56px;height:56px;font-size:1.5rem;"><i class="bi bi-search"></i></div>
+            <h4 style="font-weight:800;">No matching jobs</h4>
+            <p style="color:#9fb0c7; margin:0;">Try clearing your search or choosing another filter.</p>
+        </div>
+    }
+</div>
+
+<script>
+    (function () {
+        // 1. Live Search & Filters
+        var input = document.getElementById('jbSearchInput');
+        var btns = document.querySelectorAll('.jb-filter-btn');
+        var cards = document.querySelectorAll('[data-job-card]');
+        var noMatch = document.getElementById('jbNoMatch');
+        var mode = 'all';
+
+        function applyFilter() {
+            var q = (input ? input.value : '').trim().toLowerCase();
+            var shown = 0;
+
+            cards.forEach(function (c) {
+                var txt = c.dataset.search || '';
+                var hasSk = c.dataset.hasSkills === '1';
+                var hasPr = c.dataset.hasProps === '1';
+                var okQ = !q || txt.indexOf(q) !== -1;
+                var okM = mode === 'all' || (mode === 'skills' && hasSk) || (mode === 'open' && !hasPr);
+                var show = okQ && okM;
+                c.style.display = show ? '' : 'none';
+                if (show) shown++;
+            });
+
+            if (noMatch) noMatch.style.display = shown === 0 ? 'block' : 'none';
+        }
+
+        if (input) input.addEventListener('input', applyFilter);
+        btns.forEach(function (b) {
+            b.addEventListener('click', function () {
+                btns.forEach(function (x) { x.classList.remove('active'); });
+                b.classList.add('active');
+                mode = b.dataset.filter || 'all';
+                applyFilter();
+            });
+        });
+
+        // 2. Mouse-Reactive Briefcase & Magnifier SVG
+        var svg = document.getElementById('jbHeroSvg');
+        var ring = document.getElementById('jbRing');
+        var box = document.getElementById('jbCase');
+        var lens = document.getElementById('jbLens');
+        if (!svg || !ring || !box || !lens) return;
+
+        var angle = 0, tAngle = 0, spin = 0;
+        var tiltX = 0, tiltY = 0, tTiltX = 0, tTiltY = 0;
+        var bx = 0, by = 0, tbx = 0, tby = 0;
+        var lx = 0, ly = 0, tlx = 0, tly = 0, lensPulse = 0;
+        var hovering = false;
+
+        svg.addEventListener('mouseenter', function () { hovering = true; svg.classList.add('is-hovered'); });
+        svg.addEventListener('mouseleave', function () { hovering = false; svg.classList.remove('is-hovered'); });
+        svg.addEventListener('click', function () { spin += 240; lensPulse = 0.22; });
+
+        window.addEventListener('mousemove', function (e) {
+            var r = svg.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            var cx = r.left + r.width * (92 / 180);
+            var cy = r.top + r.height * (60 / 120);
+            var dx = e.clientX - cx, dy = e.clientY - cy;
+            var dist = Math.hypot(dx, dy);
+            var rad = Math.atan2(dy, dx);
+
+            tAngle = rad * (180 / Math.PI);
+            tbx = Math.cos(rad) * Math.min(4.5, dist / 60);
+            tby = Math.sin(rad) * Math.min(4.5, dist / 60);
+            tlx = Math.cos(rad) * Math.min(11, dist / 34);
+            tly = Math.sin(rad) * Math.min(11, dist / 34);
+
+            var nx = (e.clientX / window.innerWidth) * 2 - 1;
+            var ny = (e.clientY / window.innerHeight) * 2 - 1;
+            tTiltY = nx * 17;
+            tTiltX = -ny * 15;
+        });
+
+        function animate() {
+            var d = (tAngle + spin) - angle;
+            while (d > 180) d -= 360;
+            while (d < -180) d += 360;
+            angle += d * 0.14;
+            spin *= 0.92;
+            ring.setAttribute('transform', 'rotate(' + angle.toFixed(2) + ' 92 60)');
+
+            bx += (tbx - bx) * 0.16;
+            by += (tby - by) * 0.16;
+            box.setAttribute('transform', 'translate(' + bx.toFixed(2) + ' ' + by.toFixed(2) + ')');
+
+            lx += (tlx - lx) * 0.2;
+            ly += (tly - ly) * 0.2;
+            lensPulse *= 0.85;
+            var ls = (hovering ? 1.07 : 1) + lensPulse;
+            lens.setAttribute(
+                'transform',
+                'translate(' + (132 + lx).toFixed(2) + ' ' + (82 + ly).toFixed(2) + ') scale(' + ls.toFixed(3) + ') translate(-132 -82)'
+            );
+
+            tiltX += (tTiltX - tiltX) * 0.14;
+            tiltY += (tTiltY - tiltY) * 0.14;
+            svg.style.transform =
+                'perspective(600px) rotateX(' + tiltX.toFixed(2) + 'deg) rotateY(' + tiltY.toFixed(2) + 'deg) scale(' + (hovering ? 1.07 : 1) + ')';
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+    })();
+</script>
